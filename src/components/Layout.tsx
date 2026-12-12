@@ -73,11 +73,11 @@ export function Layout({
       <aside className="hidden lg:flex lg:flex-col lg:w-68 lg:fixed lg:inset-y-4 lg:right-4 z-30 clay-card p-3">
         <div className="px-3.5 py-4 flex items-center gap-3">
           <div className="w-11 h-11 rounded-2xl clay-btn-violet flex items-center justify-center font-extrabold text-xl shrink-0">
-            ت
+            A
           </div>
           <div className="min-w-0">
-            <div className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">
-              تراز
+            <div className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-none" dir="ltr">
+              AXIS
             </div>
             <div className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 truncate">
               مالی، تمرکز و اهداف
@@ -157,13 +157,13 @@ export function Layout({
           <div className="clay-card px-3 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-4">
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <div className="lg:hidden w-8 h-8 sm:w-9 sm:h-9 rounded-xl clay-btn-violet flex items-center justify-center font-extrabold text-sm sm:text-base shrink-0">
-                ت
+                A
               </div>
               <div className="min-w-0">
                 <h1 className="text-sm sm:text-xl font-extrabold text-slate-900 dark:text-white truncate">
                   {PAGE_TITLES[activeTab]}
                 </h1>
-                <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                   {todayLabel}
                 </p>
               </div>
@@ -197,7 +197,7 @@ export function Layout({
 
               <button
                 type="button"
-                onClick={onOpenQuickTransaction}
+                onClick={() => onOpenQuickTransaction()}
                 className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl clay-btn-emerald text-xs sm:text-sm font-bold whitespace-nowrap shrink-0"
               >
                 <Plus className="w-4 h-4 shrink-0" />

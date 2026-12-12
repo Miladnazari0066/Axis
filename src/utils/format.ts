@@ -1,3 +1,5 @@
+import { JALALI_MONTH_NAMES, isoToJalali } from './jalali';
+
 const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
 
 const PERSIAN_TO_LATIN_MAP: Record<string, string> = {
@@ -82,46 +84,24 @@ export function getMonthKey(dateIso: string): string {
 
 export function formatJalaliDate(dateIso: string): string {
   if (!dateIso) return '';
-  const [y, m, d] = dateIso.split('-').map(Number);
-  if (!y || !m || !d) return dateIso;
-  const date = new Date(y, m - 1, d, 12, 0, 0);
-  try {
-    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    }).format(date);
-  } catch {
-    return toPersianDigits(dateIso);
-  }
+  const j = isoToJalali(dateIso);
+  if (!j) return toPersianDigits(dateIso);
+  const monthName = JALALI_MONTH_NAMES[j.month - 1] ?? '';
+  return `${toPersianDigits(j.day)} ${monthName} ${toPersianDigits(j.year)}`;
 }
 
 export function formatJalaliShortDate(dateIso: string): string {
   if (!dateIso) return '';
-  const [y, m, d] = dateIso.split('-').map(Number);
-  if (!y || !m || !d) return dateIso;
-  const date = new Date(y, m - 1, d, 12, 0, 0);
-  try {
-    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-      day: 'numeric',
-      month: 'short',
-    }).format(date);
-  } catch {
-    return toPersianDigits(dateIso);
-  }
+  const j = isoToJalali(dateIso);
+  if (!j) return toPersianDigits(dateIso);
+  const monthName = JALALI_MONTH_NAMES[j.month - 1] ?? '';
+  return `${toPersianDigits(j.day)} ${monthName}`;
 }
 
 export function getJalaliMonthLabel(monthKey: string): string {
-  const [y, m] = monthKey.split('-').map(Number);
-  if (!y || !m) return monthKey;
-  const date = new Date(y, m - 1, 15, 12, 0, 0);
-  try {
-    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-      month: 'long',
-    }).format(date);
-  } catch {
-    return toPersianDigits(monthKey);
-  }
+  const j = isoToJalali(`${monthKey}-15`);
+  if (!j) return toPersianDigits(monthKey);
+  return JALALI_MONTH_NAMES[j.month - 1] ?? toPersianDigits(monthKey);
 }
 
 export function formatTimerClock(totalSeconds: number): string {

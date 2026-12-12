@@ -9,6 +9,7 @@ import type {
   Transaction,
 } from '../types/finance';
 import { getJalaliMonthLabel, getMonthKey, getTodayIso, toPersianDigits } from './format';
+import { getJalaliMonthLength, getJalaliParts } from './jalali';
 
 export interface DashboardKpis {
   totalBalance: number;
@@ -170,9 +171,10 @@ export function getInstallmentStatus(
   const isCompleted = remainingCount === 0;
   const isPaidThisMonth = installment.lastPaidMonth === currentMonth;
 
-  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const jalaliNow = getJalaliParts(now);
+  const daysInMonth = getJalaliMonthLength(jalaliNow.year, jalaliNow.month);
   const effectiveDueDay = Math.min(Math.max(1, installment.dueDay), daysInMonth);
-  const daysUntilDue = effectiveDueDay - now.getDate();
+  const daysUntilDue = effectiveDueDay - jalaliNow.day;
 
   let urgency: InstallmentUrgency = 'upcoming';
   if (isCompleted) {

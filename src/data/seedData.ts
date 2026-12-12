@@ -1,5 +1,6 @@
 import type { AppData } from '../types/finance';
 import { getMonthKey, getTodayIso } from '../utils/format';
+import { getJalaliMonthLength, getJalaliParts } from '../utils/jalali';
 
 function dateOffset(baseDate: Date, monthsAgo: number, dayOfMonth: number): string {
   const target = new Date(baseDate.getFullYear(), baseDate.getMonth() - monthsAgo, 1);
@@ -16,15 +17,15 @@ export function createSampleData(referenceDate: Date = new Date()): AppData {
   const currentMonthKey = getMonthKey(todayIso);
   const todayDay = referenceDate.getDate();
 
-  // Pick realistic upcoming due days relative to today so user immediately sees due-soon warnings
-  const daysInMonth = new Date(
-    referenceDate.getFullYear(),
-    referenceDate.getMonth() + 1,
-    0
-  ).getDate();
-  const dueSoonDay = Math.min(daysInMonth, todayDay + 2);
-  const dueMidDay = Math.min(daysInMonth, Math.max(1, (todayDay + 9) % daysInMonth || daysInMonth));
-  const paidEarlierDay = Math.max(1, todayDay - 4);
+  // Pick realistic upcoming Jalali due days relative to today so user immediately sees due-soon warnings
+  const todayJalali = getJalaliParts(referenceDate);
+  const jalaliDaysInMonth = getJalaliMonthLength(todayJalali.year, todayJalali.month);
+  const dueSoonDay = Math.min(jalaliDaysInMonth, todayJalali.day + 2);
+  const dueMidDay = Math.min(
+    jalaliDaysInMonth,
+    Math.max(1, (todayJalali.day + 9) % jalaliDaysInMonth || jalaliDaysInMonth)
+  );
+  const paidEarlierDay = Math.max(1, todayJalali.day - 4);
 
   const prevMonthDate = new Date(referenceDate.getFullYear(), referenceDate.getMonth() - 1, 15);
   const prevMonthKey = getMonthKey(getTodayIso(prevMonthDate));

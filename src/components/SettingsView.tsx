@@ -38,7 +38,7 @@ export function SettingsView({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `taraz-backup-${getTodayIso()}.json`;
+    link.download = `axis-backup-${getTodayIso()}.json`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

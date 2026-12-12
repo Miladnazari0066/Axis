@@ -45,6 +45,36 @@
       transition-duration: 75ms;
       transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     }
+
+    .axis-splash-logo {
+      animation: axisSplashPulse 1.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    .axis-splash-bar {
+      animation: axisSplashLoad 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  }
+}
+
+@keyframes axisSplashPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes axisSplashLoad {
+  0% {
+    width: 12%;
+  }
+  60% {
+    width: 78%;
+  }
+  100% {
+    width: 100%;
   }
 }
 

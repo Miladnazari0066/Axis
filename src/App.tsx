@@ -5,6 +5,7 @@ import { InstallmentsView } from './components/InstallmentsView';
 import { Layout } from './components/Layout';
 import { SavingsView } from './components/SavingsView';
 import { SettingsView } from './components/SettingsView';
+import { SplashScreen } from './components/SplashScreen';
 import { TransactionModal } from './components/TransactionModal';
 import { TransactionsView } from './components/TransactionsView';
 import { Toast, type ToastMessage } from './components/ui/Toast';
@@ -24,6 +25,7 @@ import type {
 import { applySavingsAdjustment, recordInstallmentPayment } from './utils/calculations';
 import { getTodayIso, toPersianDigits } from './utils/format';
 import { loadAppData, saveAppData } from './utils/storage';
+import { initTelegramMiniApp, syncMiniAppThemeChrome } from './utils/telegram';
 
 function playCompletionChime() {
   try {
@@ -54,6 +56,10 @@ export default function App() {
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [txPreset, setTxPreset] = useState<{ type: TransactionType; category: CategoryId } | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [showSplash, setShowSplash] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('autostart') !== '1';
+  });
 
   // Persistent Pomodoro timer state across tabs
   const [timerMode, setTimerMode] = useState<TimerMode>('focus');
@@ -72,7 +78,12 @@ export default function App() {
     return () => window.clearTimeout(id);
   }, [toast]);
 
-  // Sync theme class on <html>
+  // Initialize Telegram Mini App once
+  useEffect(() => {
+    initTelegramMiniApp();
+  }, []);
+
+  // Sync theme class on <html> and Telegram Mini App header/background color
   useEffect(() => {
     const root = document.documentElement;
     if (data.theme === 'dark') {
@@ -80,6 +91,7 @@ export default function App() {
     } else {
       root.classList.remove('dark');
     }
+    syncMiniAppThemeChrome(data.theme);
   }, [data.theme]);
 
   // Auto-persist to LocalStorage
@@ -147,7 +159,11 @@ export default function App() {
   // Transactions handlers
   const handleOpenQuickTx = (preset?: { type: TransactionType; category: CategoryId }) => {
     setEditingTx(null);
-    setTxPreset(preset ?? null);
+    const validPreset =
+      preset && (preset.type === 'income' || preset.type === 'expense') && preset.category
+        ? preset
+        : null;
+    setTxPreset(validPreset);
     setTxModalOpen(true);
   };
 
@@ -430,8 +446,13 @@ export default function App() {
     showToast('داده‌های نمونه با موفقیت بارگذاری شد.');
   };
 
+  const handleSplashFinish = useCallback(() => {
+    setShowSplash(false);
+  }, []);
+
   return (
     <>
+      {showSplash && <SplashScreen theme={data.theme} onFinish={handleSplashFinish} />}
       <Layout
         activeTab={activeTab}
         onSelectTab={setActiveTab}
