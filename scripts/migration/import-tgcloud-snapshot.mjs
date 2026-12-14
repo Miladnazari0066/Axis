@@ -156,6 +156,8 @@ export function transformSnapshot(snapshot) {
     created_at: epochMsToIso(r.createdAt, \`admin_audit_logs[\${i}].createdAt\`),
   }));
 
+  assertUnique(plans, 'code', 'subscription_plans.code');
+
   const mapped = { users, payment_requests: payments, subscriptions, subscription_history: history, admin_audit_logs: audit };
   for (const [table, rows] of Object.entries(mapped)) {
     const key = table === 'users' ? 'telegram_user_id' : 'id';
