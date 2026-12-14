@@ -1,0 +1,41 @@
+name: Validate Supabase Migration Branch
+
+on:
+  push:
+    branches:
+      - supabase-migration
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-supabase-migration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Tests, TypeScript, and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run tests
+        run: npm test
+
+      - name: TypeScript check
+        run: npm run lint
+
+      - name: Production build
+        run: npm run build
