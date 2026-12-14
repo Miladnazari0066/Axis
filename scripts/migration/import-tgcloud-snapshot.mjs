@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs/promises';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const TABLES = [
   { source: 'users', target: 'users', key: 'telegram_user_id' },
