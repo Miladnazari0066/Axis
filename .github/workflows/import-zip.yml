@@ -31,4 +31,5 @@ jobs:
         with:
           name: axis-project-extracted
           path: extracted/
+          include-hidden-files: true
           retention-days: 1
