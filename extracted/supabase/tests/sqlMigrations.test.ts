@@ -1,0 +1,103 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const schemaSql = fs.readFileSync(
+  path.resolve(process.cwd(), 'supabase/migrations/0001_subscription_schema.sql'),
+  'utf8'
+);
+const cronSql = fs.readFileSync(
+  path.resolve(process.cwd(), 'supabase/migrations/0002_expire_cron.sql'),
+  'utf8'
+);
+
+describe('Supabase SQL migration static integrity checks', () => {
+  it('creates all 8 tables in strict Foreign Key dependency order', () => {
+    const orderedTables = [
+      'public.users',
+      'public.subscription_plans',
+      'public.payment_requests',
+      'public.subscriptions',
+      'public.subscription_history',
+      'public.admin_audit_logs',
+      'public.rate_limit_buckets',
+      'public.admin_request_replays',
+    ];
+
+    const positions = orderedTables.map((table) => {
+      const idx = schemaSql.indexOf(`CREATE TABLE IF NOT EXISTS ${table}`);
+      assert.ok(idx >= 0, `Missing CREATE TABLE for ${table}`);
+      return idx;
+    });
+
+    for (let i = 1; i < positions.length; i += 1) {
+      assert.ok(
+        positions[i] > positions[i - 1],
+        `Table ${orderedTables[i]} must be created after ${orderedTables[i - 1]}`
+      );
+    }
+  });
+
+  it('enables Default-Deny RLS and revokes PUBLIC/anon/authenticated privileges on all 8 tables', () => {
+    const tables = [
+      'public.users',
+      'public.subscription_plans',
+      'public.payment_requests',
+      'public.subscriptions',
+      'public.subscription_history',
+      'public.admin_audit_logs',
+      'public.rate_limit_buckets',
+      'public.admin_request_replays',
+    ];
+
+    for (const table of tables) {
+      assert.ok(
+        schemaSql.includes(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY;`),
+        `Missing ENABLE ROW LEVEL SECURITY on ${table}`
+      );
+      assert.ok(
+        schemaSql.includes(`REVOKE ALL ON TABLE ${table} FROM PUBLIC, anon, authenticated;`),
+        `Missing REVOKE ALL on ${table}`
+      );
+    }
+  });
+
+  it('keeps sub_30d and sub_90d seed prices NULL with no fabricated prices', () => {
+    assert.match(schemaSql, /'trial_7d',\s*'آزمایشی ۷ روزه',\s*7,\s*0,/);
+    assert.match(schemaSql, /'sub_30d',\s*'اشتراک ۳۰ روزه',\s*30,\s*NULL,/);
+    assert.match(schemaSql, /'sub_90d',\s*'اشتراک ۹۰ روزه',\s*90,\s*NULL,/);
+  });
+
+  it('defines partial unique indexes and restricts SECURITY DEFINER RPC execution to service_role only', () => {
+    assert.ok(schemaSql.includes('uidx_subscriptions_trial_user'));
+    assert.ok(schemaSql.includes('WHERE trial_lock = 1'));
+    assert.ok(schemaSql.includes('uidx_subscriptions_payment_request'));
+    assert.ok(schemaSql.includes('uidx_payment_one_pending_per_user'));
+
+    const rpcs = [
+      'public.consume_rate_limit(TEXT, INTEGER, INTEGER)',
+      'public.claim_admin_request_replay(TEXT, INTEGER)',
+      'public.expire_overdue_subscriptions(BIGINT)',
+      'public.activate_trial_atomic(BIGINT, TEXT, TEXT)',
+      'public.admin_activate_subscription_atomic(BIGINT, BIGINT, TEXT, INTEGER, TEXT, BIGINT, TEXT, TEXT)',
+    ];
+    for (const rpc of rpcs) {
+      assert.ok(
+        schemaSql.includes(`REVOKE ALL ON FUNCTION ${rpc} FROM PUBLIC, anon, authenticated;`),
+        `Missing REVOKE on ${rpc}`
+      );
+      assert.ok(
+        schemaSql.includes(`GRANT EXECUTE ON FUNCTION ${rpc} TO service_role;`),
+        `Missing service_role GRANT on ${rpc}`
+      );
+    }
+  });
+
+  it('keeps pg_cron migration idempotent and free of hardcoded secrets or URLs', () => {
+    assert.ok(cronSql.includes("extname = 'pg_cron'"));
+    assert.ok(cronSql.includes('public.expire_overdue_subscriptions(NULL)'));
+    assert.equal(/https?:\/\//i.test(cronSql), false);
+    assert.equal(/Bearer\s+/i.test(cronSql), false);
+  });
+});

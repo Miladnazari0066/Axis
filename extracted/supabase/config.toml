@@ -1,0 +1,32 @@
+project_id = "axis-subscription-backend"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 15
+
+# All Edge Functions validate Telegram initData (or admin/cron secrets) directly inside server code.
+# verify_jwt is set to false because Telegram Mini App callers authenticate via cryptographic
+# Telegram WebApp initData HMAC-SHA256 rather than Supabase Auth JWTs.
+[functions.verify-telegram-auth]
+verify_jwt = false
+
+[functions.subscription-status]
+verify_jwt = false
+
+[functions.activate-trial]
+verify_jwt = false
+
+[functions.verify-access]
+verify_jwt = false
+
+[functions.admin-activate-subscription]
+verify_jwt = false
+
+[functions.expire-subscriptions]
+verify_jwt = false

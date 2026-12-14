@@ -1,0 +1,470 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    font-family: 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    color-scheme: light;
+  }
+
+  .dark {
+    color-scheme: dark;
+  }
+
+  body {
+    font-family: 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow-x: hidden;
+  }
+
+  button:not(:disabled),
+  a[href],
+  select,
+  input[type='checkbox'] {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    button:not(:disabled) {
+      transition:
+        transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+        filter 160ms ease,
+        background-color 160ms ease,
+        color 160ms ease,
+        opacity 160ms ease;
+    }
+
+    button:not(:disabled):hover {
+      transform: translateY(-2px) scale(1.015);
+      transition-duration: 170ms;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    button:not(:disabled):active {
+      transform: translateY(3px) scale(0.95);
+      transition-duration: 75ms;
+      transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .axis-splash-logo {
+      animation: axisSplashPulse 1.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    .axis-splash-bar {
+      animation: axisSplashLoad 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  }
+}
+
+@keyframes axisSplashPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes axisSplashLoad {
+  0% {
+    width: 12%;
+  }
+  60% {
+    width: 78%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer components {
+  /* Core Plush Claymorphism Card */
+  .clay-card {
+    background: linear-gradient(155deg, #ffffff 0%, #f6f7fd 100%);
+    border-radius: 26px;
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    box-shadow:
+      10px 14px 28px rgba(154, 168, 206, 0.28),
+      -6px -6px 16px rgba(255, 255, 255, 0.92),
+      inset 0 2px 5px rgba(255, 255, 255, 0.98),
+      inset 0 -4px 8px rgba(203, 212, 236, 0.35);
+  }
+
+  .dark .clay-card {
+    background: linear-gradient(155deg, #212847 0%, #191F38 100%);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow:
+      12px 16px 30px rgba(6, 9, 20, 0.62),
+      -4px -4px 14px rgba(56, 68, 114, 0.2),
+      inset 0 2px 5px rgba(255, 255, 255, 0.07),
+      inset 0 -5px 10px rgba(7, 10, 22, 0.55);
+  }
+
+  /* Compact Clay Row / Sub-card (Lessons / Collections style) */
+  .clay-row {
+    background: linear-gradient(155deg, #ffffff 0%, #f7f8fe 100%);
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow:
+      5px 7px 16px rgba(158, 171, 209, 0.22),
+      -4px -4px 10px rgba(255, 255, 255, 0.9),
+      inset 0 2px 4px rgba(255, 255, 255, 0.95),
+      inset 0 -3px 6px rgba(206, 215, 238, 0.3);
+  }
+
+  .dark .clay-row {
+    background: linear-gradient(155deg, #252C4E 0%, #1C223D 100%);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow:
+      6px 8px 18px rgba(5, 8, 18, 0.5),
+      -3px -3px 8px rgba(58, 70, 118, 0.16),
+      inset 0 1px 3px rgba(255, 255, 255, 0.07),
+      inset 0 -3px 6px rgba(7, 10, 22, 0.45);
+  }
+
+  /* Recessed Clay Well (Inputs, Progress Tracks, Segmented Trays) */
+  .clay-inset {
+    background: #ebeff9;
+    border-radius: 16px;
+    box-shadow:
+      inset 3px 4px 8px rgba(164, 177, 212, 0.42),
+      inset -3px -3px 8px rgba(255, 255, 255, 0.95);
+  }
+
+  .dark .clay-inset {
+    background: #13172B;
+    border-radius: 16px;
+    box-shadow:
+      inset 3px 4px 9px rgba(5, 7, 16, 0.78),
+      inset -2px -2px 6px rgba(55, 67, 112, 0.22);
+  }
+
+  /* Vibrant Purple Clay Hero / CTA */
+  .clay-hero-violet {
+    background: linear-gradient(135deg, #6B4DF6 0%, #865DFF 55%, #6141EE 100%);
+    border-radius: 26px;
+    color: #ffffff;
+    box-shadow:
+      10px 14px 28px rgba(107, 77, 246, 0.34),
+      -4px -4px 14px rgba(255, 255, 255, 0.65),
+      inset 0 3px 6px rgba(255, 255, 255, 0.35),
+      inset 0 -6px 12px rgba(59, 32, 168, 0.45);
+  }
+
+  .dark .clay-hero-violet {
+    box-shadow:
+      10px 14px 28px rgba(9, 10, 26, 0.65),
+      inset 0 3px 6px rgba(255, 255, 255, 0.28),
+      inset 0 -6px 12px rgba(45, 22, 138, 0.55);
+  }
+
+  .clay-btn-violet {
+    background: linear-gradient(160deg, #7C5CFA 0%, #6342EC 100%);
+    color: #ffffff;
+    box-shadow:
+      0 8px 18px rgba(99, 66, 236, 0.34),
+      inset 0 2px 4px rgba(255, 255, 255, 0.38),
+      inset 0 -4px 7px rgba(56, 30, 164, 0.45);
+  }
+
+  .clay-btn-violet:hover:not(:disabled) {
+    filter: brightness(1.05);
+    box-shadow:
+      0 12px 24px rgba(99, 66, 236, 0.42),
+      inset 0 3px 5px rgba(255, 255, 255, 0.46),
+      inset 0 -5px 8px rgba(56, 30, 164, 0.48);
+  }
+
+  .clay-btn-violet:active:not(:disabled) {
+    filter: brightness(0.96);
+    box-shadow:
+      0 2px 5px rgba(99, 66, 236, 0.26),
+      inset 0 4px 8px rgba(42, 20, 132, 0.56),
+      inset 0 -1px 3px rgba(255, 255, 255, 0.22);
+  }
+
+  /* Vibrant Emerald Clay CTA */
+  .clay-btn-emerald {
+    background: linear-gradient(160deg, #4CD964 0%, #22B84A 100%);
+    color: #ffffff;
+    box-shadow:
+      0 8px 18px rgba(34, 184, 74, 0.32),
+      inset 0 2px 4px rgba(255, 255, 255, 0.42),
+      inset 0 -4px 7px rgba(15, 118, 46, 0.4);
+  }
+
+  .clay-btn-emerald:hover:not(:disabled) {
+    filter: brightness(1.04);
+    box-shadow:
+      0 12px 24px rgba(34, 184, 74, 0.4),
+      inset 0 3px 5px rgba(255, 255, 255, 0.48),
+      inset 0 -5px 8px rgba(15, 118, 46, 0.44);
+  }
+
+  .clay-btn-emerald:active:not(:disabled) {
+    filter: brightness(0.96);
+    box-shadow:
+      0 2px 5px rgba(34, 184, 74, 0.25),
+      inset 0 4px 8px rgba(10, 92, 34, 0.54),
+      inset 0 -1px 3px rgba(255, 255, 255, 0.22);
+  }
+
+  /* Rose Clay CTA */
+  .clay-btn-rose {
+    background: linear-gradient(160deg, #FB7185 0%, #E11D48 100%);
+    color: #ffffff;
+    box-shadow:
+      0 8px 18px rgba(225, 29, 72, 0.3),
+      inset 0 2px 4px rgba(255, 255, 255, 0.38),
+      inset 0 -4px 7px rgba(136, 19, 55, 0.42);
+  }
+
+  .clay-btn-rose:hover:not(:disabled) {
+    filter: brightness(1.05);
+    box-shadow:
+      0 12px 24px rgba(225, 29, 72, 0.38),
+      inset 0 3px 5px rgba(255, 255, 255, 0.46),
+      inset 0 -5px 8px rgba(136, 19, 55, 0.46);
+  }
+
+  .clay-btn-rose:active:not(:disabled) {
+    filter: brightness(0.96);
+    box-shadow:
+      0 2px 5px rgba(225, 29, 72, 0.24),
+      inset 0 4px 8px rgba(110, 14, 42, 0.56),
+      inset 0 -1px 3px rgba(255, 255, 255, 0.2);
+  }
+
+  /* White Hero Clay CTA */
+  .clay-btn-white {
+    background: linear-gradient(160deg, #ffffff 0%, #f3f0ff 100%);
+    color: #6d28d9;
+    box-shadow:
+      0 8px 18px rgba(37, 17, 118, 0.28),
+      inset 0 2px 4px rgba(255, 255, 255, 0.95),
+      inset 0 -3px 6px rgba(196, 181, 253, 0.45);
+  }
+
+  .clay-btn-white:hover:not(:disabled) {
+    box-shadow:
+      0 12px 24px rgba(37, 17, 118, 0.36),
+      inset 0 3px 5px rgba(255, 255, 255, 1),
+      inset 0 -4px 7px rgba(196, 181, 253, 0.5);
+  }
+
+  .clay-btn-white:active:not(:disabled) {
+    box-shadow:
+      0 2px 5px rgba(37, 17, 118, 0.24),
+      inset 0 3px 6px rgba(109, 40, 217, 0.22),
+      inset 0 -1px 3px rgba(255, 255, 255, 0.7);
+  }
+
+  /* Interactive Clay Rows & Inset Icon Buttons Press Physics */
+  button.clay-row:not(:disabled):hover {
+    box-shadow:
+      7px 10px 20px rgba(158, 171, 209, 0.28),
+      -4px -4px 12px rgba(255, 255, 255, 0.96),
+      inset 0 2px 5px rgba(255, 255, 255, 0.98),
+      inset 0 -3px 6px rgba(206, 215, 238, 0.34);
+  }
+
+  .dark button.clay-row:not(:disabled):hover {
+    box-shadow:
+      8px 11px 22px rgba(5, 8, 18, 0.6),
+      -3px -3px 10px rgba(64, 78, 130, 0.22),
+      inset 0 2px 4px rgba(255, 255, 255, 0.1),
+      inset 0 -3px 6px rgba(7, 10, 22, 0.48);
+  }
+
+  button.clay-row:not(:disabled):active {
+    box-shadow:
+      2px 3px 6px rgba(158, 171, 209, 0.2),
+      inset 0 3px 7px rgba(176, 188, 222, 0.48),
+      inset 0 -1px 3px rgba(255, 255, 255, 0.75);
+  }
+
+  .dark button.clay-row:not(:disabled):active {
+    box-shadow:
+      2px 3px 6px rgba(5, 8, 18, 0.45),
+      inset 0 3px 7px rgba(5, 8, 18, 0.72),
+      inset 0 -1px 3px rgba(64, 78, 130, 0.14);
+  }
+
+  button.clay-inset:not(:disabled):active {
+    box-shadow:
+      inset 4px 6px 10px rgba(145, 160, 200, 0.58),
+      inset -2px -2px 5px rgba(255, 255, 255, 0.85);
+  }
+
+  .dark button.clay-inset:not(:disabled):active {
+    box-shadow:
+      inset 4px 6px 11px rgba(3, 5, 12, 0.9),
+      inset -1px -1px 4px rgba(55, 67, 112, 0.18);
+  }
+
+  button[class*="clay-tile-"]:not(:disabled):hover {
+    filter: brightness(1.03);
+  }
+
+  button[class*="clay-tile-"]:not(:disabled):active {
+    filter: brightness(0.97);
+    box-shadow:
+      2px 3px 7px rgba(120, 120, 160, 0.22),
+      inset 0 4px 8px rgba(80, 70, 110, 0.26),
+      inset 0 -1px 3px rgba(255, 255, 255, 0.6);
+  }
+
+  .dark button[class*="clay-tile-"]:not(:disabled):active {
+    box-shadow:
+      2px 3px 7px rgba(4, 6, 14, 0.5),
+      inset 0 4px 9px rgba(4, 6, 14, 0.65),
+      inset 0 -1px 3px rgba(255, 255, 255, 0.08);
+  }
+
+  /* Pastel Sculpted Clay Tiles (Math / Science / Reading / Art / Music / Sports palette) */
+  .clay-tile-peach {
+    background: linear-gradient(155deg, #FFE8DA 0%, #FFD6BF 100%);
+    box-shadow:
+      6px 8px 16px rgba(235, 168, 132, 0.32),
+      -4px -4px 10px rgba(255, 255, 255, 0.85),
+      inset 0 2px 4px rgba(255, 255, 255, 0.88),
+      inset 0 -3px 6px rgba(233, 145, 102, 0.32);
+  }
+
+  .dark .clay-tile-peach {
+    background: linear-gradient(155deg, #4B2E27 0%, #38221D 100%);
+    box-shadow:
+      6px 8px 18px rgba(6, 8, 18, 0.52),
+      inset 0 2px 4px rgba(255, 200, 170, 0.14),
+      inset 0 -3px 6px rgba(15, 8, 6, 0.5);
+  }
+
+  .clay-tile-mint {
+    background: linear-gradient(155deg, #DCFCE7 0%, #BDF5D1 100%);
+    box-shadow:
+      6px 8px 16px rgba(110, 205, 145, 0.32),
+      -4px -4px 10px rgba(255, 255, 255, 0.85),
+      inset 0 2px 4px rgba(255, 255, 255, 0.88),
+      inset 0 -3px 6px rgba(74, 185, 114, 0.3);
+  }
+
+  .dark .clay-tile-mint {
+    background: linear-gradient(155deg, #1D3E31 0%, #152E24 100%);
+    box-shadow:
+      6px 8px 18px rgba(6, 8, 18, 0.52),
+      inset 0 2px 4px rgba(150, 245, 190, 0.14),
+      inset 0 -3px 6px rgba(6, 18, 13, 0.5);
+  }
+
+  .clay-tile-butter {
+    background: linear-gradient(155deg, #FEF3C7 0%, #FDE49B 100%);
+    box-shadow:
+      6px 8px 16px rgba(222, 184, 88, 0.32),
+      -4px -4px 10px rgba(255, 255, 255, 0.85),
+      inset 0 2px 4px rgba(255, 255, 255, 0.88),
+      inset 0 -3px 6px rgba(214, 162, 46, 0.28);
+  }
+
+  .dark .clay-tile-butter {
+    background: linear-gradient(155deg, #46371A 0%, #332712 100%);
+    box-shadow:
+      6px 8px 18px rgba(6, 8, 18, 0.52),
+      inset 0 2px 4px rgba(253, 224, 130, 0.14),
+      inset 0 -3px 6px rgba(15, 11, 4, 0.5);
+  }
+
+  .clay-tile-rose {
+    background: linear-gradient(155deg, #FFE2EE 0%, #FFC7DF 100%);
+    box-shadow:
+      6px 8px 16px rgba(226, 140, 178, 0.32),
+      -4px -4px 10px rgba(255, 255, 255, 0.85),
+      inset 0 2px 4px rgba(255, 255, 255, 0.88),
+      inset 0 -3px 6px rgba(214, 108, 152, 0.28);
+  }
+
+  .dark .clay-tile-rose {
+    background: linear-gradient(155deg, #4A2438 0%, #371A29 100%);
+    box-shadow:
+      6px 8px 18px rgba(6, 8, 18, 0.52),
+      inset 0 2px 4px rgba(255, 185, 215, 0.14),
+      inset 0 -3px 6px rgba(18, 6, 12, 0.5);
+  }
+
+  .clay-tile-lavender {
+    background: linear-gradient(155deg, #EAE6FF 0%, #D6CEFF 100%);
+    box-shadow:
+      6px 8px 16px rgba(164, 150, 232, 0.34),
+      -4px -4px 10px rgba(255, 255, 255, 0.85),
+      inset 0 2px 4px rgba(255, 255, 255, 0.9),
+      inset 0 -3px 6px rgba(132, 114, 224, 0.3);
+  }
+
+  .dark .clay-tile-lavender {
+    background: linear-gradient(155deg, #2D2757 0%, #221D42 100%);
+    box-shadow:
+      6px 8px 18px rgba(6, 8, 18, 0.52),
+      inset 0 2px 4px rgba(200, 185, 255, 0.15),
+      inset 0 -3px 6px rgba(10, 8, 22, 0.55);
+  }
+
+  .clay-tile-sky {
+    background: linear-gradient(155deg, #E0F2FE 0%, #BDE3FD 100%);
+    box-shadow:
+      6px 8px 16px rgba(126, 184, 232, 0.32),
+      -4px -4px 10px rgba(255, 255, 255, 0.85),
+      inset 0 2px 4px rgba(255, 255, 255, 0.9),
+      inset 0 -3px 6px rgba(84, 162, 226, 0.28);
+  }
+
+  .dark .clay-tile-sky {
+    background: linear-gradient(155deg, #1C364F 0%, #14273A 100%);
+    box-shadow:
+      6px 8px 18px rgba(6, 8, 18, 0.52),
+      inset 0 2px 4px rgba(165, 220, 255, 0.14),
+      inset 0 -3px 6px rgba(6, 12, 20, 0.5);
+  }
+
+  /* Decorative 3D Floating Clay Spheres in Canvas Backdrop */
+  .clay-orb-violet {
+    background: radial-gradient(circle at 30% 28%, #C4B5FD 0%, #8B5CF6 55%, #5B21B6 100%);
+    box-shadow: 16px 24px 40px rgba(107, 77, 246, 0.22);
+  }
+
+  .clay-orb-sky {
+    background: radial-gradient(circle at 30% 28%, #E0F2FE 0%, #60A5FA 58%, #2563EB 100%);
+    box-shadow: 14px 20px 36px rgba(59, 130, 246, 0.2);
+  }
+
+  .clay-orb-amber {
+    background: radial-gradient(circle at 30% 28%, #FEF3C7 0%, #FBBF24 58%, #D97706 100%);
+    box-shadow: 12px 18px 32px rgba(245, 158, 11, 0.2);
+  }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.25);
+  border-radius: 9999px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.3);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 92, 246, 0.45);
+}

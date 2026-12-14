@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+.env.*
+.playwright-cli
+.tgcloud
+tgcloud/backups
+tgcloud/private.local.js
+supabase/.temp
+supabase/.branches
+supabase/backups
+
