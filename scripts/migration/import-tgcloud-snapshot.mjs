@@ -323,7 +323,7 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
   if (!args.apply) console.log('Dry-run only: no Supabase data was changed. Add --apply to import.');
 }
 
-if (process.argv[1] && import.meta.url === new URL(\`file://\${process.argv[1]}\`).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   runCli().catch(error => {
     console.error(\`Import failed: \${error.message}\`);
     process.exitCode = 1;
