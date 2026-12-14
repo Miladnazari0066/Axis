@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "tsc --noEmit",
     "preview": "vite preview",
-    "test": "tsx --test src/utils/jalali.test.ts src/utils/calculations.test.ts tgcloud/lib/subscriptionLogic.test.mjs tgcloud/lib/subscriptionRepo.test.mjs supabase/tests/telegramAuth.test.ts supabase/tests/subscriptionDomain.test.ts supabase/tests/edgeHandlers.test.ts supabase/tests/subscriptionClient.test.ts supabase/tests/sqlMigrations.test.ts",
+    "test": "tsx --test src/utils/jalali.test.ts src/utils/calculations.test.ts tgcloud/lib/subscriptionLogic.test.mjs tgcloud/lib/subscriptionRepo.test.mjs supabase/tests/telegramAuth.test.ts supabase/tests/subscriptionDomain.test.ts supabase/tests/edgeHandlers.test.ts supabase/tests/subscriptionClient.test.ts supabase/tests/sqlMigrations.test.ts scripts/migration/import-tgcloud-snapshot.test.mjs",
     "supabase:test": "tsx --test supabase/tests/telegramAuth.test.ts supabase/tests/subscriptionDomain.test.ts supabase/tests/edgeHandlers.test.ts supabase/tests/subscriptionClient.test.ts supabase/tests/sqlMigrations.test.ts",
     "tgcloud:login": "tgcloud login",
     "tgcloud:status": "tgcloud status",
@@ -16,7 +16,8 @@
     "tgcloud:migrate": "tgcloud migrate",
     "tgcloud:push": "tgcloud push",
     "tgcloud:export-db": "node -e \"import('node:fs').then(async fs=>{const {execFileSync}=await import('node:child_process');const raw=execFileSync(process.execPath,['node_modules/@tgcloud/cli/bin/tgcloud.js','run','tasks/exportSnapshot'],{encoding:'utf8',env:{...process.env,NO_COLOR:'1',FORCE_COLOR:'0'}});const mStart='__SNAPSHOT_JSON_START__';const mEnd='__SNAPSHOT_JSON_END__';const s=raw.indexOf(mStart);const e=raw.indexOf(mEnd);if(s===-1||e===-1||e<=s){throw new Error('Snapshot markers not found in tgcloud run output');}const parsed=JSON.parse(raw.slice(s+mStart.length,e).trim());fs.mkdirSync('tgcloud/backups',{recursive:true});const out='tgcloud/backups/snapshot-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';fs.writeFileSync(out,JSON.stringify(parsed,null,2),'utf8');console.log('Saved snapshot:',out);})\"",
-    "tgcloud:test-staging": "tgcloud run tasks/testStagingIntegration"
+    "tgcloud:test-staging": "tgcloud run tasks/testStagingIntegration",
+    "supabase:import-tgcloud-snapshot": "node scripts/migration/import-tgcloud-snapshot.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
