@@ -1,6 +1,9 @@
 name: Import AXIS project ZIP
 
 on:
+  push:
+    branches:
+      - supabase-migration
   workflow_dispatch:
 
 permissions:
