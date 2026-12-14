@@ -1,0 +1,31 @@
+name: Import AXIS project ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download project archive
+        env:
+          DROPBOX_DOWNLOAD_URL: ${{ secrets.DROPBOX_DOWNLOAD_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$DROPBOX_DOWNLOAD_URL"
+          curl --fail --silent --show-error --location "$DROPBOX_DOWNLOAD_URL" -o axis-project-backup.zip
+          unzip -tq axis-project-backup.zip
+      - name: Extract project
+        run: |
+          set -euo pipefail
+          mkdir extracted
+          unzip -q axis-project-backup.zip -d extracted
+      - name: Upload extracted project as temporary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: axis-project-extracted
+          path: extracted/
+          retention-days: 1
