@@ -1,6 +1,0 @@
-{
-  "name": "تراز — مدیریت مالی، تمرکز و اهداف",
-  "description": "وب‌اپلیکیشن فارسی مدیریت مالی شخصی، اقساط، قلک‌های پس‌انداز، اهداف و تایمر تمرکز با ذخیره‌سازی محلی.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
