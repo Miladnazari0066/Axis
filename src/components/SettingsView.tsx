@@ -7,15 +7,21 @@ import {
   Sun,
   Trash2,
   Upload,
+  Vibrate,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { AppData, ThemeMode } from '../types/finance';
 import { validateImportedBackup } from '../utils/calculations';
 import { getTodayIso, toPersianDigits } from '../utils/format';
+import { triggerTactileFeedback, type TactilePreferences } from '../utils/tactileFeedback';
 
 interface SettingsViewProps {
   data: AppData;
+  tactilePrefs: TactilePreferences;
   onSetTheme: (theme: ThemeMode) => void;
+  onUpdateTactilePrefs: (patch: Partial<TactilePreferences>) => void;
   onImportBackup: (imported: AppData) => void;
   onClearAllData: () => void;
   onRestoreSampleData: () => void;
@@ -23,7 +29,9 @@ interface SettingsViewProps {
 
 export function SettingsView({
   data,
+  tactilePrefs,
   onSetTheme,
+  onUpdateTactilePrefs,
   onImportBackup,
   onClearAllData,
   onRestoreSampleData,
@@ -118,6 +126,119 @@ export function SettingsView({
               <div className="text-sm font-extrabold text-slate-900 dark:text-white">حالت تاریک</div>
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 کلی‌مورفیسم سرمه‌ای برای محیط‌های کم‌نور
+              </div>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      {/* Tactile & Audio Button Feedback */}
+      <section className="clay-card p-6 space-y-4">
+        <div>
+          <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+            بازخورد لمسی و صوتی دکمه‌ها
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            هنگام لمس دکمه‌ها یک ویبره ریز و صدای کلیک بسیار ملایم اجرا می‌شود تا حس فشار دادن دکمه
+            واقعی ایجاد شود.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <button
+            type="button"
+            data-tactile="light"
+            aria-pressed={tactilePrefs.hapticEnabled}
+            onClick={() => {
+              const nextEnabled = !tactilePrefs.hapticEnabled;
+              onUpdateTactilePrefs({ hapticEnabled: nextEnabled });
+              if (nextEnabled) {
+                triggerTactileFeedback('light', { hapticEnabled: true, soundEnabled: false });
+              }
+            }}
+            className={`p-4 rounded-2xl text-right flex items-center gap-3.5 ${
+              tactilePrefs.hapticEnabled
+                ? 'clay-row ring-2 ring-violet-500/60'
+                : 'clay-inset opacity-85 hover:opacity-100'
+            }`}
+          >
+            <div
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                tactilePrefs.hapticEnabled
+                  ? 'clay-tile-mint text-emerald-600 dark:text-emerald-300'
+                  : 'clay-inset text-slate-400 dark:text-slate-500'
+              }`}
+            >
+              <Vibrate className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  ویبره ریز دکمه‌ها
+                </span>
+                <span
+                  className={`text-[11px] font-bold ${
+                    tactilePrefs.hapticEnabled
+                      ? 'text-emerald-600 dark:text-emerald-300'
+                      : 'text-slate-400 dark:text-slate-500'
+                  }`}
+                >
+                  {tactilePrefs.hapticEnabled ? 'فعال' : 'غیرفعال'}
+                </span>
+              </div>
+              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                لرزش بسیار ملایم در هر لمس
+              </div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            data-tactile="light"
+            aria-pressed={tactilePrefs.soundEnabled}
+            onClick={() => {
+              const nextEnabled = !tactilePrefs.soundEnabled;
+              onUpdateTactilePrefs({ soundEnabled: nextEnabled });
+              if (nextEnabled) {
+                triggerTactileFeedback('light', { hapticEnabled: false, soundEnabled: true });
+              }
+            }}
+            className={`p-4 rounded-2xl text-right flex items-center gap-3.5 ${
+              tactilePrefs.soundEnabled
+                ? 'clay-row ring-2 ring-violet-500/60'
+                : 'clay-inset opacity-85 hover:opacity-100'
+            }`}
+          >
+            <div
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                tactilePrefs.soundEnabled
+                  ? 'clay-tile-lavender text-violet-600 dark:text-violet-300'
+                  : 'clay-inset text-slate-400 dark:text-slate-500'
+              }`}
+            >
+              {tactilePrefs.soundEnabled ? (
+                <Volume2 className="w-5 h-5" />
+              ) : (
+                <VolumeX className="w-5 h-5" />
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  صدای کلیک ریز دکمه‌ها
+                </span>
+                <span
+                  className={`text-[11px] font-bold ${
+                    tactilePrefs.soundEnabled
+                      ? 'text-violet-600 dark:text-violet-300'
+                      : 'text-slate-400 dark:text-slate-500'
+                  }`}
+                >
+                  {tactilePrefs.soundEnabled ? 'فعال' : 'غیرفعال'}
+                </span>
+              </div>
+              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                صدای مکانیکی بسیار ملایم هنگام فشار
               </div>
             </div>
           </button>

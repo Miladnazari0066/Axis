@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { DashboardView } from './components/DashboardView';
 import { FocusGoalsView, type TimerMode } from './components/FocusGoalsView';
 import { InstallmentsView } from './components/InstallmentsView';
@@ -25,6 +25,12 @@ import type {
 import { applySavingsAdjustment, recordInstallmentPayment } from './utils/calculations';
 import { getTodayIso, toPersianDigits } from './utils/format';
 import { loadAppData, saveAppData } from './utils/storage';
+import {
+  installGlobalTactileFeedback,
+  loadTactilePreferences,
+  saveTactilePreferences,
+  type TactilePreferences,
+} from './utils/tactileFeedback';
 import { initTelegramMiniApp, syncMiniAppThemeChrome } from './utils/telegram';
 
 function playCompletionChime() {
@@ -56,6 +62,10 @@ export default function App() {
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [txPreset, setTxPreset] = useState<{ type: TransactionType; category: CategoryId } | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [tactilePrefs, setTactilePrefs] = useState<TactilePreferences>(() =>
+    loadTactilePreferences()
+  );
+  const tactilePrefsRef = useRef<TactilePreferences>(tactilePrefs);
   const [showSplash, setShowSplash] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return new URLSearchParams(window.location.search).get('autostart') !== '1';
@@ -81,6 +91,17 @@ export default function App() {
   // Initialize Telegram Mini App once
   useEffect(() => {
     initTelegramMiniApp();
+  }, []);
+
+  // Keep tactile feedback preferences synced and persisted separately from financial AppData
+  useEffect(() => {
+    tactilePrefsRef.current = tactilePrefs;
+    saveTactilePreferences(tactilePrefs);
+  }, [tactilePrefs]);
+
+  // Attach global micro-vibration & click sound feedback to all interactive buttons
+  useEffect(() => {
+    return installGlobalTactileFeedback(() => tactilePrefsRef.current);
   }, []);
 
   // Sync theme class on <html> and Telegram Mini App header/background color
@@ -155,6 +176,10 @@ export default function App() {
   const handleToggleTheme = () => {
     setData((prev) => ({ ...prev, theme: prev.theme === 'dark' ? 'light' : 'dark' }));
   };
+
+  const handleUpdateTactilePrefs = useCallback((patch: Partial<TactilePreferences>) => {
+    setTactilePrefs((prev) => ({ ...prev, ...patch }));
+  }, []);
 
   // Transactions handlers
   const handleOpenQuickTx = (preset?: { type: TransactionType; category: CategoryId }) => {
@@ -528,7 +553,9 @@ export default function App() {
         {activeTab === 'settings' && (
           <SettingsView
             data={data}
+            tactilePrefs={tactilePrefs}
             onSetTheme={handleSetTheme}
+            onUpdateTactilePrefs={handleUpdateTactilePrefs}
             onImportBackup={handleImportBackup}
             onClearAllData={handleClearAllData}
             onRestoreSampleData={handleRestoreSampleData}

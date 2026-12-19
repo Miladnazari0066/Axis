@@ -1,0 +1,70 @@
+export type SubscriptionEffectiveStatus = 'none' | 'trial' | 'active' | 'expired' | 'revoked';
+
+export type SubscriptionPlanType = 'trial' | 'paid';
+
+export interface SubscriptionPlan {
+  code: string;
+  name: string;
+  durationDays: number;
+  priceToman: number | null;
+  description: string;
+  isTrial: boolean;
+}
+
+export interface SubscriptionUserSummary {
+  telegramUserId: number;
+  username: string | null;
+  firstName: string | null;
+  trialUsed: boolean;
+}
+
+export interface SubscriptionStateSummary {
+  status: SubscriptionEffectiveStatus;
+  authorized: boolean;
+  planCode: string | null;
+  planName: string | null;
+  subscriptionType: SubscriptionPlanType | null;
+  startTimestamp: number | null;
+  expirationTimestamp: number | null;
+  remainingDays: number;
+  paymentReference: string | null;
+  trialEligible: boolean;
+}
+
+export interface SubscriptionHistoryEntry {
+  id: number;
+  eventType: string;
+  planCode: string;
+  subscriptionType: SubscriptionPlanType;
+  startTimestamp: number;
+  expirationTimestamp: number;
+  paymentReference: string | null;
+  note: string | null;
+  createdAt: number;
+}
+
+export interface SubscriptionContextResponse {
+  user: SubscriptionUserSummary;
+  subscription: SubscriptionStateSummary;
+  plans: SubscriptionPlan[];
+  history: SubscriptionHistoryEntry[];
+  checkedAt: number;
+}
+
+export interface VerifyAccessResponse {
+  authorized: boolean;
+  status: SubscriptionEffectiveStatus;
+  planCode: string | null;
+  subscriptionType: SubscriptionPlanType | null;
+  expirationTimestamp: number | null;
+  remainingDays: number;
+  readOnlyFallbackAllowed: boolean;
+  action: string;
+  checkedAt: number;
+}
+
+export interface TelegramAuthVerificationResponse {
+  authenticated: boolean;
+  user: SubscriptionUserSummary;
+  verifiedAt: number;
+}
