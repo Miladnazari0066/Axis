@@ -1,6 +1,10 @@
 import {
+  Bell,
+  BellOff,
+  BellRing,
   Check,
   CheckCircle2,
+  Minus,
   Pause,
   Play,
   Plus,
@@ -8,10 +12,11 @@ import {
   SlidersHorizontal,
   Target,
   Trash2,
+  VolumeX,
   X,
 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
-import type { FocusSession, Goal, GoalHorizon, TimerSettings } from '../types/finance';
+import { useEffect, useState, type FormEvent } from 'react';
+import type { FocusSession, Goal, GoalHorizon } from '../types/finance';
 import { computeGoalProgress, computeTodayFocusMinutes } from '../utils/calculations';
 import {
   formatJalaliDate,
@@ -19,25 +24,40 @@ import {
   parseNumericInput,
   toPersianDigits,
 } from '../utils/format';
+import {
+  QUICK_TIMER_PRESETS,
+  formatDurationLabelFa,
+  splitDurationSeconds,
+  toTotalSeconds,
+  type ModeDurationsSeconds,
+  type TimerMode,
+} from '../utils/timerEngine';
+import type { NotificationStatus } from '../utils/timerNotifications';
 import { JalaliDatePicker } from './ui/JalaliDatePicker';
 import { Modal } from './ui/Modal';
 
-export type TimerMode = 'focus' | 'shortBreak' | 'longBreak';
+export type { TimerMode };
 
 interface FocusGoalsViewProps {
   goals: Goal[];
   focusSessions: FocusSession[];
-  timerSettings: TimerSettings;
+  modeDurations: ModeDurationsSeconds;
   timerMode: TimerMode;
+  totalDurationSeconds: number;
   secondsLeft: number;
   isRunning: boolean;
+  alarmRinging: boolean;
+  notificationStatus: NotificationStatus;
   linkedGoalId: string;
   onSelectTimerMode: (mode: TimerMode) => void;
+  onSetCustomDuration: (totalSeconds: number) => void;
   onToggleRun: () => void;
   onResetTimer: () => void;
+  onDismissAlarm: () => void;
+  onRequestNotificationPermission: () => void;
   onCompleteFocusEarly: () => void;
   onChangeLinkedGoal: (goalId: string) => void;
-  onUpdateTimerSettings: (settings: TimerSettings) => void;
+  onUpdateModeDurations: (next: ModeDurationsSeconds) => void;
   onAddGoal: (goal: Omit<Goal, 'id'>) => void;
   onDeleteGoal: (goalId: string) => void;
   onToggleMilestone: (goalId: string, milestoneId: string) => void;
@@ -48,17 +68,23 @@ interface FocusGoalsViewProps {
 export function FocusGoalsView({
   goals,
   focusSessions,
-  timerSettings,
+  modeDurations,
   timerMode,
+  totalDurationSeconds,
   secondsLeft,
   isRunning,
+  alarmRinging,
+  notificationStatus,
   linkedGoalId,
   onSelectTimerMode,
+  onSetCustomDuration,
   onToggleRun,
   onResetTimer,
+  onDismissAlarm,
+  onRequestNotificationPermission,
   onCompleteFocusEarly,
   onChangeLinkedGoal,
-  onUpdateTimerSettings,
+  onUpdateModeDurations,
   onAddGoal,
   onDeleteGoal,
   onToggleMilestone,
@@ -67,9 +93,26 @@ export function FocusGoalsView({
 }: FocusGoalsViewProps) {
   const [horizonFilter, setHorizonFilter] = useState<'all' | GoalHorizon>('all');
   const [showTimerConfig, setShowTimerConfig] = useState(false);
-  const [focusInput, setFocusInput] = useState(String(timerSettings.focusMinutes));
-  const [shortBreakInput, setShortBreakInput] = useState(String(timerSettings.shortBreakMinutes));
-  const [longBreakInput, setLongBreakInput] = useState(String(timerSettings.longBreakMinutes));
+
+  // Inline custom minutes & seconds inputs for the active timer
+  const initialSplit = splitDurationSeconds(totalDurationSeconds);
+  const [customMinutesInput, setCustomMinutesInput] = useState(String(initialSplit.minutes));
+  const [customSecondsInput, setCustomSecondsInput] = useState(String(initialSplit.seconds));
+
+  // Drawer inputs for all 3 mode defaults (minutes + seconds)
+  const [focusMinInput, setFocusMinInput] = useState(String(splitDurationSeconds(modeDurations.focus).minutes));
+  const [focusSecInput, setFocusSecInput] = useState(String(splitDurationSeconds(modeDurations.focus).seconds));
+  const [shortMinInput, setShortMinInput] = useState(String(splitDurationSeconds(modeDurations.shortBreak).minutes));
+  const [shortSecInput, setShortSecInput] = useState(String(splitDurationSeconds(modeDurations.shortBreak).seconds));
+  const [longMinInput, setLongMinInput] = useState(String(splitDurationSeconds(modeDurations.longBreak).minutes));
+  const [longSecInput, setLongSecInput] = useState(String(splitDurationSeconds(modeDurations.longBreak).seconds));
+
+  // Sync inline inputs whenever mode or external totalDurationSeconds changes
+  useEffect(() => {
+    const parts = splitDurationSeconds(totalDurationSeconds);
+    setCustomMinutesInput(String(parts.minutes));
+    setCustomSecondsInput(String(parts.seconds));
+  }, [totalDurationSeconds, timerMode]);
 
   // New goal modal
   const [goalModalOpen, setGoalModalOpen] = useState(false);
@@ -84,35 +127,78 @@ export function FocusGoalsView({
 
   const todayStats = computeTodayFocusMinutes(focusSessions);
 
-  const totalModeSeconds =
-    (timerMode === 'focus'
-      ? timerSettings.focusMinutes
-      : timerMode === 'shortBreak'
-      ? timerSettings.shortBreakMinutes
-      : timerSettings.longBreakMinutes) * 60;
-
   const remainingRatio =
-    totalModeSeconds > 0 ? Math.min(1, Math.max(0, secondsLeft / totalModeSeconds)) : 0;
+    totalDurationSeconds > 0 ? Math.min(1, Math.max(0, secondsLeft / totalDurationSeconds)) : 0;
 
   const ringRadius = 92;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringOffset = ringCircumference * (1 - remainingRatio);
 
-  const ringColor =
-    timerMode === 'focus' ? '#7C5CFA' : timerMode === 'shortBreak' ? '#22C55E' : '#38BDF8';
+  const ringColor = alarmRinging
+    ? '#F43F5E'
+    : timerMode === 'focus'
+    ? '#7C5CFA'
+    : timerMode === 'shortBreak'
+    ? '#22C55E'
+    : '#38BDF8';
+
+  const applyInlineCustomTime = (rawMin: string, rawSec: string) => {
+    const parsedMin = parseNumericInput(rawMin);
+    const parsedSec = parseNumericInput(rawSec);
+    const safeMin = Number.isFinite(parsedMin) ? Math.max(0, Math.min(180, Math.floor(parsedMin))) : 0;
+    const safeSec = Number.isFinite(parsedSec) ? Math.max(0, Math.min(59, Math.floor(parsedSec))) : 0;
+    const nextTotal = toTotalSeconds(safeMin, safeSec);
+    const normalized = splitDurationSeconds(nextTotal);
+    setCustomMinutesInput(String(normalized.minutes));
+    setCustomSecondsInput(String(normalized.seconds));
+    onSetCustomDuration(nextTotal);
+  };
+
+  const handleApplyInlineForm = (e: FormEvent) => {
+    e.preventDefault();
+    applyInlineCustomTime(customMinutesInput, customSecondsInput);
+  };
+
+  const handleStepMinutes = (delta: number) => {
+    const current = splitDurationSeconds(totalDurationSeconds);
+    const nextMin = Math.max(0, Math.min(180, current.minutes + delta));
+    const nextTotal = toTotalSeconds(nextMin, current.seconds);
+    onSetCustomDuration(nextTotal);
+  };
+
+  const handleStepSeconds = (delta: number) => {
+    const current = splitDurationSeconds(totalDurationSeconds);
+    let nextSec = current.seconds + delta;
+    let nextMin = current.minutes;
+    if (nextSec >= 60) {
+      nextSec -= 60;
+      nextMin = Math.min(180, nextMin + 1);
+    } else if (nextSec < 0) {
+      if (nextMin > 0) {
+        nextMin -= 1;
+        nextSec += 60;
+      } else {
+        nextSec = 1;
+      }
+    }
+    const nextTotal = toTotalSeconds(nextMin, nextSec);
+    onSetCustomDuration(nextTotal);
+  };
 
   const handleSaveTimerSettings = (e: FormEvent) => {
     e.preventDefault();
-    const f = Math.min(120, Math.max(1, Math.round(parseNumericInput(focusInput) || 25)));
-    const sb = Math.min(60, Math.max(1, Math.round(parseNumericInput(shortBreakInput) || 5)));
-    const lb = Math.min(60, Math.max(1, Math.round(parseNumericInput(longBreakInput) || 15)));
-    setFocusInput(String(f));
-    setShortBreakInput(String(sb));
-    setLongBreakInput(String(lb));
-    onUpdateTimerSettings({
-      focusMinutes: f,
-      shortBreakMinutes: sb,
-      longBreakMinutes: lb,
+    const parsePart = (raw: string, max: number) => {
+      const n = parseNumericInput(raw);
+      return Number.isFinite(n) ? Math.max(0, Math.min(max, Math.floor(n))) : 0;
+    };
+    const nextFocus = toTotalSeconds(parsePart(focusMinInput, 180), parsePart(focusSecInput, 59));
+    const nextShort = toTotalSeconds(parsePart(shortMinInput, 60), parsePart(shortSecInput, 59));
+    const nextLong = toTotalSeconds(parsePart(longMinInput, 60), parsePart(longSecInput, 59));
+
+    onUpdateModeDurations({
+      focus: nextFocus,
+      shortBreak: nextShort,
+      longBreak: nextLong,
     });
     setShowTimerConfig(false);
   };
@@ -163,7 +249,7 @@ export function FocusGoalsView({
   return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
       {/* Pomodoro Focus Timer Card */}
-      <section aria-label="تایمر تمرکز پومودورو" className="xl:col-span-5 clay-card p-6 space-y-6">
+      <section aria-label="تایمر تمرکز پومودورو" className="xl:col-span-5 clay-card p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
@@ -177,9 +263,15 @@ export function FocusGoalsView({
           <button
             type="button"
             onClick={() => {
-              setFocusInput(String(timerSettings.focusMinutes));
-              setShortBreakInput(String(timerSettings.shortBreakMinutes));
-              setLongBreakInput(String(timerSettings.longBreakMinutes));
+              const f = splitDurationSeconds(modeDurations.focus);
+              const sb = splitDurationSeconds(modeDurations.shortBreak);
+              const lb = splitDurationSeconds(modeDurations.longBreak);
+              setFocusMinInput(String(f.minutes));
+              setFocusSecInput(String(f.seconds));
+              setShortMinInput(String(sb.minutes));
+              setShortSecInput(String(sb.seconds));
+              setLongMinInput(String(lb.minutes));
+              setLongSecInput(String(lb.seconds));
               setShowTimerConfig((prev) => !prev);
             }}
             aria-label="شخصی‌سازی زمان تایمر"
@@ -190,52 +282,72 @@ export function FocusGoalsView({
           </button>
         </div>
 
-        {/* Optional Duration Customization Drawer */}
+        {/* Optional Duration Customization Drawer (Minutes & Seconds for all 3 modes) */}
         {showTimerConfig && (
           <form onSubmit={handleSaveTimerSettings} className="clay-row p-4 space-y-3">
             <div className="text-xs font-bold text-slate-700 dark:text-slate-200">
-              شخصی‌سازی زمان‌ها (دقیقه)
+              ذخیره زمان پیش‌فرض حالت‌ها (دقیقه : ثانیه)
             </div>
-            <div className="grid grid-cols-3 gap-2.5">
-              <div>
-                <label htmlFor="cfg-focus" className="block text-[11px] text-slate-500 mb-1">
-                  تمرکز
-                </label>
-                <input
-                  id="cfg-focus"
-                  type="text"
-                  inputMode="numeric"
-                  value={focusInput}
-                  onChange={(e) => setFocusInput(e.target.value)}
-                  className="w-full px-2.5 py-1.5 clay-inset text-sm font-bold tabular-nums text-center text-slate-900 dark:text-white"
-                />
-              </div>
-              <div>
-                <label htmlFor="cfg-short" className="block text-[11px] text-slate-500 mb-1">
-                  استراحت کوتاه
-                </label>
-                <input
-                  id="cfg-short"
-                  type="text"
-                  inputMode="numeric"
-                  value={shortBreakInput}
-                  onChange={(e) => setShortBreakInput(e.target.value)}
-                  className="w-full px-2.5 py-1.5 clay-inset text-sm font-bold tabular-nums text-center text-slate-900 dark:text-white"
-                />
-              </div>
-              <div>
-                <label htmlFor="cfg-long" className="block text-[11px] text-slate-500 mb-1">
-                  استراحت بلند
-                </label>
-                <input
-                  id="cfg-long"
-                  type="text"
-                  inputMode="numeric"
-                  value={longBreakInput}
-                  onChange={(e) => setLongBreakInput(e.target.value)}
-                  className="w-full px-2.5 py-1.5 clay-inset text-sm font-bold tabular-nums text-center text-slate-900 dark:text-white"
-                />
-              </div>
+            <div className="space-y-2.5">
+              {[
+                {
+                  label: 'تمرکز',
+                  minId: 'cfg-focus-min',
+                  secId: 'cfg-focus-sec',
+                  minVal: focusMinInput,
+                  secVal: focusSecInput,
+                  setMin: setFocusMinInput,
+                  setSec: setFocusSecInput,
+                },
+                {
+                  label: 'استراحت کوتاه',
+                  minId: 'cfg-short-min',
+                  secId: 'cfg-short-sec',
+                  minVal: shortMinInput,
+                  secVal: shortSecInput,
+                  setMin: setShortMinInput,
+                  setSec: setShortSecInput,
+                },
+                {
+                  label: 'استراحت بلند',
+                  minId: 'cfg-long-min',
+                  secId: 'cfg-long-sec',
+                  minVal: longMinInput,
+                  secVal: longSecInput,
+                  setMin: setLongMinInput,
+                  setSec: setLongSecInput,
+                },
+              ].map((row) => (
+                <div key={row.minId} className="grid grid-cols-12 items-center gap-2">
+                  <span className="col-span-4 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    {row.label}
+                  </span>
+                  <div className="col-span-4">
+                    <input
+                      id={row.minId}
+                      type="text"
+                      inputMode="numeric"
+                      aria-label={`دقیقه ${row.label}`}
+                      value={row.minVal}
+                      onChange={(e) => row.setMin(e.target.value)}
+                      placeholder="دقیقه"
+                      className="w-full px-2 py-1.5 clay-inset text-xs font-bold tabular-nums text-center text-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <div className="col-span-4">
+                    <input
+                      id={row.secId}
+                      type="text"
+                      inputMode="numeric"
+                      aria-label={`ثانیه ${row.label}`}
+                      value={row.secVal}
+                      onChange={(e) => row.setSec(e.target.value)}
+                      placeholder="ثانیه"
+                      className="w-full px-2 py-1.5 clay-inset text-xs font-bold tabular-nums text-center text-slate-900 dark:text-white"
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
             <div className="flex justify-end gap-2">
               <button
@@ -284,8 +396,8 @@ export function FocusGoalsView({
         </div>
 
         {/* Sculpted Clay Circular Timer Ring */}
-        <div className="flex flex-col items-center justify-center py-2">
-          <div className="relative w-58 h-58 flex items-center justify-center rounded-full clay-inset p-2">
+        <div className="flex flex-col items-center justify-center py-1">
+          <div className="relative w-48 h-48 flex items-center justify-center rounded-full clay-inset p-2">
             <svg className="w-full h-full -rotate-90" viewBox="0 0 212 212" aria-hidden="true">
               <circle
                 cx="106"
@@ -306,25 +418,206 @@ export function FocusGoalsView({
                 strokeLinecap="round"
                 strokeDasharray={ringCircumference}
                 strokeDashoffset={ringOffset}
-                className="transition-[stroke-dashoffset] duration-500 ease-linear"
+                className="transition-[stroke-dashoffset] duration-300 ease-linear"
               />
             </svg>
-            <div className="absolute inset-8 rounded-full clay-card flex flex-col items-center justify-center">
+            <div className="absolute inset-6 rounded-full clay-card flex flex-col items-center justify-center">
               <span
                 data-testid="pomodoro-clock"
-                className="text-4xl font-extrabold tabular-nums tracking-tight text-slate-900 dark:text-white"
+                className="text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight text-slate-900 dark:text-white"
               >
                 {formatTimerClock(secondsLeft)}
               </span>
-              <span className="mt-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                {timerMode === 'focus'
+              <span className="mt-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                {alarmRinging
+                  ? 'زمان به پایان رسید!'
+                  : timerMode === 'focus'
                   ? isRunning
                     ? 'در حال تمرکز عمیق'
                     : 'آماده شروع تمرکز'
+                  : isRunning
+                  ? 'در حال استراحت'
                   : 'زمان استراحت'}
               </span>
             </div>
           </div>
+        </div>
+
+        {/* Custom Minutes & Seconds Inline Control */}
+        <form
+          onSubmit={handleApplyInlineForm}
+          aria-label="تنظیم دلخواه دقیقه و ثانیه تایمر"
+          className="clay-inset p-3 space-y-2.5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                تنظیم دلخواه دقیقه و ثانیه
+              </span>
+              <span className="mr-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                ({formatDurationLabelFa(totalDurationSeconds)})
+              </span>
+            </div>
+            <button
+              type="submit"
+              disabled={isRunning}
+              className="px-3 py-1 rounded-xl clay-btn-emerald text-[11px] font-bold whitespace-nowrap shrink-0 disabled:opacity-45"
+            >
+              اعمال زمان
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            {/* Minutes Stepper & Input */}
+            <div className="clay-row p-2 flex flex-col gap-1">
+              <label
+                htmlFor="custom-timer-minutes"
+                className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-center"
+              >
+                دقیقه
+              </label>
+              <div className="flex items-center justify-between gap-1">
+                <button
+                  type="button"
+                  disabled={isRunning}
+                  onClick={() => handleStepMinutes(-1)}
+                  aria-label="کاهش دقیقه"
+                  className="w-8 h-8 rounded-xl clay-inset flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-40 shrink-0"
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                </button>
+                <input
+                  id="custom-timer-minutes"
+                  type="text"
+                  inputMode="numeric"
+                  disabled={isRunning}
+                  value={customMinutesInput}
+                  onChange={(e) => setCustomMinutesInput(e.target.value)}
+                  onBlur={() => applyInlineCustomTime(customMinutesInput, customSecondsInput)}
+                  className="w-full min-w-0 bg-transparent text-center text-base font-extrabold tabular-nums text-slate-900 dark:text-white focus:outline-none disabled:opacity-60"
+                />
+                <button
+                  type="button"
+                  disabled={isRunning}
+                  onClick={() => handleStepMinutes(1)}
+                  aria-label="افزایش دقیقه"
+                  className="w-8 h-8 rounded-xl clay-inset flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-40 shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Seconds Stepper & Input */}
+            <div className="clay-row p-2 flex flex-col gap-1">
+              <label
+                htmlFor="custom-timer-seconds"
+                className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-center"
+              >
+                ثانیه
+              </label>
+              <div className="flex items-center justify-between gap-1">
+                <button
+                  type="button"
+                  disabled={isRunning}
+                  onClick={() => handleStepSeconds(-5)}
+                  aria-label="کاهش ثانیه"
+                  className="w-8 h-8 rounded-xl clay-inset flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-40 shrink-0"
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                </button>
+                <input
+                  id="custom-timer-seconds"
+                  type="text"
+                  inputMode="numeric"
+                  disabled={isRunning}
+                  value={customSecondsInput}
+                  onChange={(e) => setCustomSecondsInput(e.target.value)}
+                  onBlur={() => applyInlineCustomTime(customMinutesInput, customSecondsInput)}
+                  className="w-full min-w-0 bg-transparent text-center text-base font-extrabold tabular-nums text-slate-900 dark:text-white focus:outline-none disabled:opacity-60"
+                />
+                <button
+                  type="button"
+                  disabled={isRunning}
+                  onClick={() => handleStepSeconds(5)}
+                  aria-label="افزایش ثانیه"
+                  className="w-8 h-8 rounded-xl clay-inset flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-40 shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Balanced 3x2 Quick Presets Grid */}
+          <div className="grid grid-cols-3 gap-1.5">
+            {QUICK_TIMER_PRESETS.map((preset) => {
+              const isSelected = totalDurationSeconds === preset.seconds;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  disabled={isRunning}
+                  aria-pressed={isSelected}
+                  onClick={() => onSetCustomDuration(preset.seconds)}
+                  className={`py-1.5 px-2 rounded-xl text-[11px] font-bold whitespace-nowrap disabled:opacity-50 ${
+                    isSelected
+                      ? 'clay-btn-violet text-white'
+                      : 'clay-row text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+        </form>
+
+        {/* Background Notification & Alarm Status Row */}
+        <div className="clay-row px-3.5 py-2.5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                notificationStatus === 'granted'
+                  ? 'clay-tile-mint text-emerald-600 dark:text-emerald-300'
+                  : notificationStatus === 'denied'
+                  ? 'clay-tile-rose text-rose-600 dark:text-rose-300'
+                  : 'clay-tile-lavender text-violet-600 dark:text-violet-300'
+              }`}
+            >
+              {notificationStatus === 'granted' ? (
+                <BellRing className="w-4 h-4" />
+              ) : notificationStatus === 'denied' ? (
+                <BellOff className="w-4 h-4" />
+              ) : (
+                <Bell className="w-4 h-4" />
+              )}
+            </span>
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                اعلان پس‌زمینه و آلارم پایان
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                {notificationStatus === 'granted'
+                  ? 'فعال — هنگام بستن اپ هم نوتیفیکیشن ارسال می‌شود'
+                  : notificationStatus === 'denied'
+                  ? 'مجوز اعلان مرورگر بسته است (آلارم صوتی فعال)'
+                  : notificationStatus === 'unsupported'
+                  ? 'داینامیک آیلند و آلارم صوتی فعال است'
+                  : 'برای نمایش نوتیفیکیشن هنگام بستن اپ فعال کنید'}
+              </div>
+            </div>
+          </div>
+
+          {notificationStatus === 'default' && (
+            <button
+              type="button"
+              onClick={onRequestNotificationPermission}
+              className="px-3 py-1.5 rounded-xl clay-btn-violet text-[11px] font-bold whitespace-nowrap shrink-0"
+            >
+              فعال‌سازی
+            </button>
+          )}
         </div>
 
         {/* Linked Goal Selector */}
@@ -352,23 +645,38 @@ export function FocusGoalsView({
 
         {/* Timer Action Controls */}
         <div className="flex items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={onToggleRun}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl clay-btn-violet text-sm font-bold"
-          >
-            {isRunning ? (
-              <>
-                <Pause className="w-4 h-4" />
-                توقف موقت
-              </>
-            ) : (
-              <>
-                <Play className="w-4 h-4" />
-                شروع تمرکز
-              </>
-            )}
-          </button>
+          {alarmRinging ? (
+            <button
+              type="button"
+              onClick={onDismissAlarm}
+              className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl clay-btn-rose text-sm font-bold"
+            >
+              <VolumeX className="w-4 h-4" />
+              خاموش کردن آلارم
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onToggleRun}
+              className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl clay-btn-violet text-sm font-bold"
+            >
+              {isRunning ? (
+                <>
+                  <Pause className="w-4 h-4" />
+                  توقف موقت
+                </>
+              ) : (
+                <>
+                  <Play className="w-4 h-4" />
+                  {secondsLeft < totalDurationSeconds && secondsLeft > 0
+                    ? 'ادامه تایمر'
+                    : timerMode === 'focus'
+                    ? 'شروع تمرکز'
+                    : 'شروع استراحت'}
+                </>
+              )}
+            </button>
+          )}
 
           <button
             type="button"

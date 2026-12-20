@@ -46,6 +46,7 @@ interface LayoutProps {
   onToggleTheme: () => void;
   onOpenQuickTransaction: () => void;
   activeTimerSeconds: number | null;
+  dynamicIslandActive?: boolean;
   children: ReactNode;
 }
 
@@ -56,6 +57,7 @@ export function Layout({
   onToggleTheme,
   onOpenQuickTransaction,
   activeTimerSeconds,
+  dynamicIslandActive = false,
   children,
 }: LayoutProps) {
   const todayLabel = formatJalaliDate(getTodayIso());
@@ -153,7 +155,11 @@ export function Layout({
       {/* Main Content Wrapper */}
       <div className="flex-1 flex flex-col min-w-0 lg:pr-76 relative z-10">
         {/* Top Clay Header Bar */}
-        <header className="sticky top-0 z-20 px-3 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-2">
+        <header
+          className={`sticky top-0 z-20 px-3 sm:px-6 lg:px-8 pb-2 transition-[padding] duration-300 ${
+            dynamicIslandActive ? 'pt-14 sm:pt-15 lg:pt-4' : 'pt-3 sm:pt-4'
+          }`}
+        >
           <div className="clay-card px-3 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-4">
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <div className="lg:hidden w-8 h-8 sm:w-9 sm:h-9 rounded-xl clay-btn-violet flex items-center justify-center font-extrabold text-sm sm:text-base shrink-0">
@@ -170,7 +176,7 @@ export function Layout({
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-              {activeTimerSeconds !== null && activeTab !== 'focus' && (
+              {activeTimerSeconds !== null && activeTab !== 'focus' && !dynamicIslandActive && (
                 <button
                   type="button"
                   onClick={() => onSelectTab('focus')}

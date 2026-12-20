@@ -53,6 +53,127 @@
     .axis-splash-bar {
       animation: axisSplashLoad 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
+
+    .axis-alarm-bell {
+      animation: axisAlarmRing 0.9s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+      transform-origin: top center;
+    }
+
+    .axis-island-alarm-glow {
+      animation: axisIslandAlarmPulse 1.4s ease-in-out infinite;
+    }
+
+    .axis-dynamic-island-shell {
+      transition:
+        width 420ms cubic-bezier(0.34, 1.42, 0.64, 1),
+        border-radius 380ms cubic-bezier(0.34, 1.42, 0.64, 1),
+        box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 380ms cubic-bezier(0.34, 1.48, 0.64, 1);
+    }
+
+    .axis-island-enter {
+      animation: axisIslandDrop 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    .axis-island-morph {
+      animation: axisIslandBounce 420ms cubic-bezier(0.34, 1.46, 0.64, 1) both;
+    }
+
+    .axis-island-pop {
+      animation: axisIslandAlarmPop 520ms cubic-bezier(0.34, 1.62, 0.64, 1) both;
+    }
+
+    .axis-island-fade {
+      animation: axisIslandFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+  }
+}
+
+@keyframes axisIslandDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.68);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes axisIslandBounce {
+  0% {
+    transform: scale(0.92, 0.78);
+  }
+  65% {
+    transform: scale(1.025, 1.03);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes axisIslandAlarmPop {
+  0% {
+    transform: scale(0.84, 0.72);
+  }
+  55% {
+    transform: scale(1.045, 1.05);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes axisIslandFadeIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes axisAlarmRing {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  15% {
+    transform: rotate(16deg);
+  }
+  30% {
+    transform: rotate(-14deg);
+  }
+  45% {
+    transform: rotate(10deg);
+  }
+  60% {
+    transform: rotate(-8deg);
+  }
+  75% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes axisIslandAlarmPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 20px 46px rgba(225, 29, 72, 0.32),
+      0 6px 18px rgba(4, 6, 18, 0.48),
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.22);
+  }
+  50% {
+    box-shadow:
+      0 24px 56px rgba(244, 63, 94, 0.54),
+      0 6px 20px rgba(4, 6, 18, 0.55),
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
   }
 }
 
