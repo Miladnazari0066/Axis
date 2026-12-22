@@ -1,0 +1,76 @@
+name: Validate Tgcloud Snapshot (No Raw Artifact)
+
+on:
+  push:
+    branches:
+      - supabase-migration
+    paths:
+      - .github/workflows/export-tgcloud-snapshot.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tgcloud-snapshot-validation
+  cancel-in-progress: false
+
+jobs:
+  export-and-dry-run:
+    name: Export snapshot and validate without publishing user data
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout migration branch
+        uses: actions/checkout@v4
+        with:
+          ref: supabase-migration
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Export Tgcloud database snapshot
+        env:
+          TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
+        run: |
+          if [ -z "$TGCLOUD_TOKEN" ]; then
+            echo "Required repository secret TGCLOUD_TOKEN is missing."
+            exit 1
+          fi
+          npm run tgcloud:export-db
+
+      - name: Run local dry-run validation (no Supabase writes)
+        shell: bash
+        run: |
+          snapshot="$(find tgcloud/backups -maxdepth 1 -type f -name 'snapshot-*.json' -printf '%T@ %p\n' | sort -nr | head -n 1 | cut -d' ' -f2-)"
+          if [ -z "$snapshot" ]; then
+            echo "Snapshot file was not created."
+            exit 1
+          fi
+          output="$(mktemp)"
+          if node scripts/migration/import-tgcloud-snapshot.mjs --snapshot "$snapshot" >"$output" 2>&1; then
+            node --input-type=module - "$output" <<'NODE'
+          import fs from 'node:fs';
+          const raw = fs.readFileSync(process.argv[2], 'utf8');
+          const match = raw.match(/\{[\s\S]*?\n\}/);
+          if (!match) {
+            console.error('Dry-run completed but summary could not be parsed.');
+            process.exit(1);
+          }
+          const result = JSON.parse(match[0]);
+          console.log(JSON.stringify({
+            mode: result.mode,
+            counts: result.counts,
+            imported: result.imported,
+            skipped: result.skipped,
+            note: 'Raw snapshot was not uploaded as an artifact; no Supabase data was changed.'
+          }, null, 2));
+          NODE
+          else
+            echo "Snapshot validation failed. Detailed output is withheld from this public repository log to protect user data."
+            exit 1
+          fi
