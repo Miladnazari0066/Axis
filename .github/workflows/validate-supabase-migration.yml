@@ -44,6 +44,12 @@ jobs:
 
       - name: Deno Edge Function type check
         run: |
+          deno check --config supabase/deno.json supabase/functions/verify-telegram-auth/index.ts
+          deno check --config supabase/deno.json supabase/functions/subscription-status/index.ts
+          deno check --config supabase/deno.json supabase/functions/activate-trial/index.ts
+          deno check --config supabase/deno.json supabase/functions/verify-access/index.ts
+          deno check --config supabase/deno.json supabase/functions/admin-activate-subscription/index.ts
+          deno check --config supabase/deno.json supabase/functions/expire-subscriptions/index.ts
           deno check --config supabase/deno.json supabase/functions/create-payment-request/index.ts
           deno check --config supabase/deno.json supabase/functions/admin-reject-payment-request/index.ts
           deno check --config supabase/deno.json supabase/functions/admin-list-payment-requests/index.ts
