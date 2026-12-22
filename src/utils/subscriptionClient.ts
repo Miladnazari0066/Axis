@@ -357,7 +357,7 @@ export async function createPaymentRequest(
 ): Promise<CreatePaymentRequestResponse> {
   return invokeSubscriptionFunction<CreatePaymentRequestResponse>('create-payment-request', {
     ...options,
-    body: input,
+    body: { ...input },
   });
 }
 
