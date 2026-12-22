@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { AlertCircle, CheckCircle2, LockKeyhole, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useSubscription } from '../hooks/useSubscription';
 import { getTelegramInitData } from '../utils/telegram';
+import { adminApprovePaymentRequest, adminRejectPaymentRequest, createPaymentRequest, fetchAdminPaymentRequests, type AdminPaymentRequest } from '../utils/subscriptionClient';
 
 interface Props { children: ReactNode }
 
@@ -17,6 +18,14 @@ export function SubscriptionGate({ children }: Props) {
   const [checking, setChecking] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [message, setMessage] = useState('');
+  const [selectedPlan, setSelectedPlan] = useState('');
+  const [trackingNumber, setTrackingNumber] = useState('');
+  const [paymentMessage, setPaymentMessage] = useState('');
+  const [paymentBusy, setPaymentBusy] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [adminBusy, setAdminBusy] = useState(false);
+  const [adminMessage, setAdminMessage] = useState('');
+  const [paymentQueue, setPaymentQueue] = useState<AdminPaymentRequest[]>([]);
 
   const check = useCallback(async () => {
     setChecking(true);
@@ -60,6 +69,44 @@ export function SubscriptionGate({ children }: Props) {
     setAuthorized(Boolean(access?.authorized));
     if (!access?.authorized) setMessage('دوره آزمایشی فعال شد، اما تأیید دسترسی از سرور ناموفق بود. دوباره بررسی کنید.');
     setActionLoading(false);
+  };
+
+  const paidPlans = subscription.context?.plans.filter(p => !p.isTrial) ?? [];
+  const selectedPaidPlan = paidPlans.find(p => p.code === selectedPlan) ?? paidPlans[0];
+
+  const submitPayment = async () => {
+    if (!selectedPaidPlan || selectedPaidPlan.priceToman === null || selectedPaidPlan.priceToman <= 0) return;
+    setPaymentBusy(true); setPaymentMessage('');
+    try {
+      const result = await createPaymentRequest({ planCode: selectedPaidPlan.code, trackingNumber: trackingNumber.trim() });
+      setPaymentMessage(`درخواست شماره ${result.id} ثبت شد و در انتظار بررسی ادمین است.`);
+      setTrackingNumber('');
+    } catch (err) {
+      setPaymentMessage(err instanceof Error ? err.message : 'ثبت درخواست پرداخت ناموفق بود.');
+    } finally { setPaymentBusy(false); }
+  };
+
+  const loadAdminQueue = async () => {
+    setAdminBusy(true); setAdminMessage('');
+    try { setPaymentQueue(await fetchAdminPaymentRequests()); setAdminOpen(true); }
+    catch (err) { setAdminMessage(err instanceof Error ? err.message : 'دریافت صف پرداخت ناموفق بود.'); }
+    finally { setAdminBusy(false); }
+  };
+
+  const approvePayment = async (item: AdminPaymentRequest) => {
+    if (!window.confirm(`پرداخت ${item.trackingNumber} تأیید و اشتراک فعال شود؟`)) return;
+    setAdminBusy(true); setAdminMessage('');
+    try { await adminApprovePaymentRequest(item); setPaymentQueue(rows => rows.filter(row => row.id !== item.id)); setAdminMessage('پرداخت تأیید و اشتراک فعال شد.'); }
+    catch (err) { setAdminMessage(err instanceof Error ? err.message : 'تأیید پرداخت ناموفق بود.'); }
+    finally { setAdminBusy(false); }
+  };
+
+  const rejectPayment = async (item: AdminPaymentRequest) => {
+    if (!window.confirm(`درخواست ${item.trackingNumber} رد شود؟`)) return;
+    setAdminBusy(true); setAdminMessage('');
+    try { await adminRejectPaymentRequest(item.id, 'رد از پنل مدیریت AXIS'); setPaymentQueue(rows => rows.filter(row => row.id !== item.id)); setAdminMessage('درخواست پرداخت رد شد.'); }
+    catch (err) { setAdminMessage(err instanceof Error ? err.message : 'رد پرداخت ناموفق بود.'); }
+    finally { setAdminBusy(false); }
   };
 
   if (checking) {
@@ -111,6 +158,41 @@ export function SubscriptionGate({ children }: Props) {
           </div>
         ))}
       </div>
+
+      {paidPlans.length > 0 && <section className="space-y-3">
+        <h2 className="font-extrabold text-slate-900 dark:text-white">ثبت پرداخت</h2>
+        <p className="text-xs leading-6 text-slate-500 dark:text-slate-400">پس از پرداخت، شماره پیگیری را وارد کنید. درخواست برای بررسی دستی ارسال می‌شود.</p>
+        <select value={selectedPlan || paidPlans[0]?.code || ''} onChange={event => setSelectedPlan(event.target.value)} className="w-full clay-row rounded-xl p-3 bg-transparent text-sm">
+          {paidPlans.map(plan => <option key={plan.code} value={plan.code}>{plan.name} — {plan.durationDays} روز — {formatPrice(plan.priceToman)}</option>)}
+        </select>
+        <input value={trackingNumber} onChange={event => setTrackingNumber(event.target.value)} maxLength={64} placeholder="شماره پیگیری بانکی" className="w-full clay-row rounded-xl p-3 bg-transparent text-sm" />
+        <button type="button" disabled={paymentBusy || !selectedPaidPlan || selectedPaidPlan.priceToman === null || selectedPaidPlan.priceToman <= 0 || trackingNumber.trim().length < 4}
+          onClick={() => void submitPayment()} className="w-full clay-btn-violet rounded-2xl py-3 font-bold disabled:opacity-50">
+          {paymentBusy ? 'در حال ثبت...' : 'ثبت درخواست پرداخت'}
+        </button>
+        {paymentMessage && <p role="status" className="text-xs leading-6 text-slate-600 dark:text-slate-300">{paymentMessage}</p>}
+      </section>}
+
+      <section className="border-t border-slate-200 dark:border-slate-700 pt-4 space-y-3">
+        <button type="button" onClick={() => adminOpen ? setAdminOpen(false) : void loadAdminQueue()} disabled={adminBusy}
+          className="w-full clay-row rounded-2xl py-3 font-bold text-sm disabled:opacity-50">
+          {adminBusy ? 'در حال بررسی...' : adminOpen ? 'بستن پنل مدیریت' : 'ورود به صف بررسی ادمین'}
+        </button>
+        {adminMessage && <p role="status" className="text-xs leading-6 text-slate-600 dark:text-slate-300">{adminMessage}</p>}
+        {adminOpen && <div className="space-y-3">
+          <div className="flex items-center justify-between"><h3 className="font-bold text-sm">درخواست‌های در انتظار ({paymentQueue.length})</h3><button type="button" onClick={() => void loadAdminQueue()} className="text-xs text-violet-600">بروزرسانی</button></div>
+          {paymentQueue.length === 0 && <p className="text-xs text-slate-500">درخواست پرداختی در انتظار بررسی نیست.</p>}
+          {paymentQueue.map(item => <article key={item.id} className="clay-row rounded-xl p-3 space-y-2">
+            <div className="flex justify-between gap-2 text-sm"><strong>#{item.id} · {item.planCode}</strong><strong>{formatPrice(item.amountToman)}</strong></div>
+            <p className="text-xs text-slate-500">کاربر: {item.telegramUserId} · پیگیری: {item.trackingNumber}</p>
+            <p className="text-[11px] text-slate-400">رسید تلگرام: {item.receiptFileId ? 'ثبت شده (شناسه فایل)' : 'ارسال نشده'}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" disabled={adminBusy} onClick={() => void approvePayment(item)} className="rounded-xl py-2 bg-emerald-600 text-white text-xs font-bold disabled:opacity-50">تأیید و فعال‌سازی</button>
+              <button type="button" disabled={adminBusy} onClick={() => void rejectPayment(item)} className="rounded-xl py-2 bg-rose-600 text-white text-xs font-bold disabled:opacity-50">رد درخواست</button>
+            </div>
+          </article>)}
+        </div>}
+      </section>
 
       {subscription.context?.subscription.status === 'active' || subscription.context?.subscription.status === 'trial' ? (
         <div className="text-sm text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
