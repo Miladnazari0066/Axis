@@ -5,13 +5,13 @@ import type {
 } from '../types/subscription';
 import {
   activateTrial,
-  fetchOptionalSubscriptionStatus,
+  fetchSubscriptionStatus,
   getSubscriptionIntegrationMode,
   getSupabaseConfigStatus,
   SupabaseSubscriptionError,
   type SubscriptionIntegrationMode,
   type SupabaseConfigStatus,
-  verifyOptionalSubscriptionAccess,
+  verifySubscriptionAccess,
 } from '../utils/subscriptionClient';
 
 export interface UseSubscriptionState {
@@ -26,9 +26,8 @@ export interface UseSubscriptionState {
 }
 
 /**
- * Optional subscription hook ready for future UI integration.
- * When Supabase environment variables or Telegram initData are absent,
- * it operates cleanly in non-blocking local mode without making network calls.
+ * Production subscription hook. Access checks are fail-closed: missing config,
+ * missing Telegram initData, network failures, and backend errors never grant local access.
  */
 export function useSubscription(autoFetch = false): UseSubscriptionState {
   const [configStatus, setConfigStatus] = useState<SupabaseConfigStatus>(() =>
@@ -45,16 +44,19 @@ export function useSubscription(autoFetch = false): UseSubscriptionState {
     setLoading(true);
     setError(null);
     try {
-      const result = await fetchOptionalSubscriptionStatus();
-      setMode(result.mode);
-      setConfigStatus(result.configStatus);
-      setContext(result.data);
-      return result.data;
+      const nextMode = getSubscriptionIntegrationMode();
+      setMode(nextMode);
+      setConfigStatus(getSupabaseConfigStatus());
+      const result = await fetchSubscriptionStatus();
+      setMode('live');
+      setContext(result);
+      return result;
     } catch (err) {
       const normalized =
         err instanceof SupabaseSubscriptionError
           ? err
           : new SupabaseSubscriptionError('UNKNOWN_ERROR', 'خطا در بررسی وضعیت اشتراک.');
+      setContext(null);
       setError(normalized);
       return null;
     } finally {
@@ -87,10 +89,12 @@ export function useSubscription(autoFetch = false): UseSubscriptionState {
     async (action = 'general_access'): Promise<VerifyAccessResponse | null> => {
       setError(null);
       try {
-        const result = await verifyOptionalSubscriptionAccess(action);
-        setMode(result.mode);
-        setConfigStatus(result.configStatus);
-        return result.data;
+        const nextMode = getSubscriptionIntegrationMode();
+        setMode(nextMode);
+        setConfigStatus(getSupabaseConfigStatus());
+        const result = await verifySubscriptionAccess(action);
+        setMode('live');
+        return result;
       } catch (err) {
         const normalized =
           err instanceof SupabaseSubscriptionError
