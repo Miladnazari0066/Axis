@@ -10,7 +10,7 @@ export interface RateLimitRpcClient {
   rpc: (
     fn: string,
     params: Record<string, unknown>
-  ) => Promise<{ data: unknown; error: { message?: string } | null }>;
+  ) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
 }
 
 const encoder = new TextEncoder();
