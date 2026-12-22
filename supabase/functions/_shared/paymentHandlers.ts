@@ -1,0 +1,166 @@
+import { buildCorsHeaders, errorResponse, handlePreflight, jsonResponse } from './cors.ts';
+import { readAllowedOriginsConfig, readAdminMaxInitDataAgeSeconds, readOptionalSecret, readRequiredAdminIds, readRequiredSecrets, SAFE_DEV_DEFAULTS, readPositiveIntConfig, MissingConfigError } from './envConfig.ts';
+import { extractClientIp, hashRateLimitIdentifier } from './rateLimit.ts';
+import { extractRawInitDataFromRequest, verifyTelegramInitData } from './telegramAuth.ts';
+import { createSupabaseAdminClient, denoEnvReader } from './supabaseAdmin.ts';
+
+function fail(req: Request, env: typeof denoEnvReader, code: string, message: string, status: number) {
+  return errorResponse(code, message, status, buildCorsHeaders(req.headers.get('origin'), readAllowedOriginsConfig(env)));
+}
+
+async function parseBody(req: Request): Promise<Record<string, unknown> | null> {
+  try {
+    const value = await req.json();
+    return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
+  } catch { return null; }
+}
+
+export async function handleCreatePaymentRequest(req: Request): Promise<Response> {
+  const env = denoEnvReader;
+  const origins = readAllowedOriginsConfig(env);
+  const preflight = handlePreflight(req, origins);
+  if (preflight) return preflight;
+  const cors = buildCorsHeaders(req.headers.get('origin'), origins);
+  if (req.method !== 'POST') return errorResponse('METHOD_NOT_ALLOWED', 'فقط درخواست POST مجاز است.', 405, cors);
+
+  try {
+    const botToken = readRequiredSecrets(env, ['TELEGRAM_BOT_TOKEN']).TELEGRAM_BOT_TOKEN;
+    const client = createSupabaseAdminClient(env);
+    const ipKey = await hashRateLimitIdentifier('payment_request_ip', extractClientIp(req));
+    const { data: ipLimit, error: ipError } = await client.rpc('consume_rate_limit', { p_bucket_key: ipKey, p_limit: 20, p_window_seconds: 300 });
+    if (ipError) throw ipError;
+    if (!ipLimit?.[0]?.allowed) return errorResponse('RATE_LIMITED', 'تعداد درخواست‌های پرداخت بیش از حد مجاز است.', 429, cors, { 'Retry-After': String(ipLimit?.[0]?.retry_after_seconds ?? 60) });
+
+    const nowMs = Date.now();
+    const verified = await verifyTelegramInitData(extractRawInitDataFromRequest(req), botToken, {
+      nowMs,
+      maxAgeSeconds: readPositiveIntConfig(env, 'MAX_INIT_DATA_AGE_SECONDS', SAFE_DEV_DEFAULTS.MAX_INIT_DATA_AGE_SECONDS),
+    });
+    const userKey = await hashRateLimitIdentifier('payment_request_user', String(verified.user.id));
+    const { data: userLimit, error: userLimitError } = await client.rpc('consume_rate_limit', { p_bucket_key: userKey, p_limit: 5, p_window_seconds: 3600 });
+    if (userLimitError) throw userLimitError;
+    if (!userLimit?.[0]?.allowed) return errorResponse('RATE_LIMITED', 'تعداد درخواست پرداخت برای این حساب بیش از حد مجاز است.', 429, cors, { 'Retry-After': String(userLimit?.[0]?.retry_after_seconds ?? 3600) });
+
+    const body = await parseBody(req);
+    if (!body) return errorResponse('INVALID_REQUEST', 'بدنه درخواست نامعتبر است.', 400, cors);
+    const planCode = typeof body.planCode === 'string' ? body.planCode.trim() : '';
+    const trackingNumber = typeof body.trackingNumber === 'string' ? body.trackingNumber.trim() : '';
+    const receiptFileId = typeof body.receiptFileId === 'string' ? body.receiptFileId.trim() : null;
+    if (!/^[a-z0-9_]{2,32}$/.test(planCode)) return errorResponse('INVALID_PLAN', 'طرح اشتراک انتخاب‌شده معتبر نیست.', 400, cors);
+    if (!/^[A-Za-z0-9_-]{4,64}$/.test(trackingNumber)) return errorResponse('INVALID_TRACKING_NUMBER', 'شماره پیگیری باید ۴ تا ۶۴ کاراکتر انگلیسی، عدد یا خط تیره باشد.', 400, cors);
+    if (receiptFileId !== null && (receiptFileId.length < 8 || receiptFileId.length > 512)) return errorResponse('INVALID_RECEIPT', 'شناسه رسید نامعتبر است.', 400, cors);
+
+    const nowIso = new Date(nowMs).toISOString();
+    const { error: userError } = await client.from('users').upsert({
+      telegram_user_id: verified.user.id,
+      username: verified.user.username,
+      first_name: verified.user.first_name,
+      updated_at: nowIso,
+    }, { onConflict: 'telegram_user_id' });
+    if (userError) throw userError;
+
+    const { data: plan, error: planError } = await client.from('subscription_plans')
+      .select('code, price_toman, is_trial, is_active')
+      .eq('code', planCode).eq('is_active', true).maybeSingle();
+    if (planError) throw planError;
+    if (!plan || plan.is_trial || !Number.isSafeInteger(plan.price_toman) || plan.price_toman <= 0) {
+      return errorResponse('PLAN_UNAVAILABLE', 'قیمت این طرح هنوز تعیین نشده یا طرح قابل خرید نیست.', 409, cors);
+    }
+
+    const { data: payment, error: insertError } = await client.from('payment_requests').insert({
+      telegram_user_id: verified.user.id,
+      plan_code: plan.code,
+      amount_toman: plan.price_toman,
+      tracking_number: trackingNumber,
+      receipt_file_id: receiptFileId,
+      status: 'pending',
+    }).select('id, plan_code, amount_toman, tracking_number, status, created_at').single();
+
+    if (insertError) {
+      if (insertError.code === '23505' && insertError.message.includes('uidx_payment_one_pending_per_user')) {
+        return errorResponse('PENDING_PAYMENT_EXISTS', 'برای حساب شما یک درخواست پرداخت در انتظار بررسی وجود دارد.', 409, cors);
+      }
+      if (insertError.code === '23505') return errorResponse('TRACKING_NUMBER_EXISTS', 'این شماره پیگیری قبلاً ثبت شده است.', 409, cors);
+      throw insertError;
+    }
+
+    return jsonResponse({ ok: true, data: {
+      id: payment.id, planCode: payment.plan_code, amountToman: payment.amount_toman,
+      trackingNumber: payment.tracking_number, status: payment.status,
+      createdAt: Date.parse(payment.created_at),
+    } }, 201, cors);
+  } catch (err) {
+    if (err instanceof MissingConfigError) return errorResponse(err.code, err.publicMessage, err.status, cors);
+    console.error('create_payment_request_failed', err);
+    return errorResponse('INTERNAL_ERROR', 'ثبت درخواست پرداخت با خطای داخلی مواجه شد.', 500, cors);
+  }
+}
+
+export async function handleAdminRejectPaymentRequest(req: Request): Promise<Response> {
+  const env = denoEnvReader;
+  const origins = readAllowedOriginsConfig(env);
+  const preflight = handlePreflight(req, origins);
+  if (preflight) return preflight;
+  const cors = buildCorsHeaders(req.headers.get('origin'), origins);
+  if (req.method !== 'POST') return errorResponse('METHOD_NOT_ALLOWED', 'فقط درخواست POST مجاز است.', 405, cors);
+
+  try {
+    const adminIds = readRequiredAdminIds(env);
+    const botToken = readOptionalSecret(env, 'TELEGRAM_BOT_TOKEN');
+    if (!botToken) throw new MissingConfigError(['TELEGRAM_BOT_TOKEN'], []);
+    const client = createSupabaseAdminClient(env);
+    const ipKey = await hashRateLimitIdentifier('admin_reject_payment_ip', extractClientIp(req));
+    const { data: ipLimit, error: ipError } = await client.rpc('consume_rate_limit', { p_bucket_key: ipKey, p_limit: 30, p_window_seconds: 60 });
+    if (ipError) throw ipError;
+    if (!ipLimit?.[0]?.allowed) return errorResponse('RATE_LIMITED', 'تعداد درخواست‌های مدیریتی بیش از حد مجاز است.', 429, cors);
+
+    const nowMs = Date.now();
+    const verified = await verifyTelegramInitData(extractRawInitDataFromRequest(req), botToken, {
+      nowMs, maxAgeSeconds: readAdminMaxInitDataAgeSeconds(env),
+    });
+    if (!adminIds.has(verified.user.id)) return errorResponse('FORBIDDEN', 'شما مجوز اجرای عملیات مدیریتی ندارید.', 403, cors);
+
+    const adminKey = await hashRateLimitIdentifier('admin_reject_payment_user', String(verified.user.id));
+    const { data: adminLimit, error: adminLimitError } = await client.rpc('consume_rate_limit', { p_bucket_key: adminKey, p_limit: 30, p_window_seconds: 60 });
+    if (adminLimitError) throw adminLimitError;
+    if (!adminLimit?.[0]?.allowed) return errorResponse('RATE_LIMITED', 'تعداد درخواست‌های مدیریتی بیش از حد مجاز است.', 429, cors);
+
+    const body = await parseBody(req);
+    const paymentRequestId = body?.paymentRequestId;
+    const note = typeof body?.note === 'string' ? body.note.trim().slice(0, 500) : '';
+    if (typeof paymentRequestId !== 'number' || !Number.isSafeInteger(paymentRequestId) || paymentRequestId <= 0) {
+      return errorResponse('INVALID_REQUEST', 'شناسه درخواست پرداخت نامعتبر است.', 400, cors);
+    }
+    const replayKey = await hashRateLimitIdentifier('admin_reject_payment', `${verified.user.id}:${verified.hashHex}`);
+    const { data: replayClaimed, error: replayError } = await client.rpc('claim_admin_request_replay', { p_replay_key: replayKey, p_ttl_seconds: 360 });
+    if (replayError) throw replayError;
+    if (!replayClaimed) return errorResponse('REPLAY_DETECTED', 'این درخواست قبلاً پردازش شده است.', 409, cors);
+
+    const reviewedAt = new Date(nowMs).toISOString();
+    const { data: payment, error: updateError } = await client.from('payment_requests')
+      .update({ status: 'rejected', reviewed_by_admin_id: verified.user.id,
+        review_note: note || 'رد درخواست توسط ادمین', reviewed_at: reviewedAt })
+      .eq('id', paymentRequestId).eq('status', 'pending')
+      .select('id, telegram_user_id, plan_code, amount_toman, tracking_number, status, reviewed_at')
+      .maybeSingle();
+    if (updateError) throw updateError;
+    if (!payment) return errorResponse('PAYMENT_NOT_PENDING', 'درخواست پرداخت پیدا نشد یا قبلاً بررسی شده است.', 409, cors);
+
+    const { error: auditError } = await client.from('admin_audit_logs').insert({
+      admin_telegram_id: verified.user.id, command: 'admin_reject_payment_request',
+      target_telegram_id: payment.telegram_user_id,
+      arguments_json: { payment_request_id: paymentRequestId, note: note || null },
+      result_status: 'success', result_message: 'Payment request rejected',
+    });
+    if (auditError) throw auditError;
+
+    return jsonResponse({ ok: true, data: {
+      paymentRequestId: payment.id, targetTelegramUserId: payment.telegram_user_id,
+      status: payment.status, reviewedAt: Date.parse(payment.reviewed_at),
+    } }, 200, cors);
+  } catch (err) {
+    if (err instanceof MissingConfigError) return errorResponse(err.code, err.publicMessage, err.status, cors);
+    console.error('admin_reject_payment_request_failed', err);
+    return errorResponse('INTERNAL_ERROR', 'رد درخواست پرداخت با خطای داخلی مواجه شد.', 500, cors);
+  }
+}
