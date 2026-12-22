@@ -129,7 +129,7 @@ describe('Atomic payment rejection SQL migration checks', () => {
 
 describe('Payment-to-subscription consistency migration checks', () => {
   it('locks the referenced payment and enforces approved status, matching user, plan, and admin', () => {
-    assert.match(paymentConsistencySql, /FROM public\.payment_requests[\\s\\S]*?WHERE id = NEW\.payment_request_id[\\s\\S]*?FOR UPDATE;/);
+    assert.match(paymentConsistencySql, /FROM public\.payment_requests[\s\\S]*?WHERE id = NEW\.payment_request_id[\s\\S]*?FOR UPDATE;/);
     assert.match(paymentConsistencySql, /v_payment\.status <> 'approved'/);
     assert.match(paymentConsistencySql, /v_payment\.telegram_user_id <> NEW\.telegram_user_id/);
     assert.match(paymentConsistencySql, /v_payment\.plan_code <> NEW\.plan_code/);
