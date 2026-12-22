@@ -292,6 +292,13 @@ export function validateAdminActivationInput(
     paymentRequestId = body.paymentRequestId;
   }
 
+  if (paymentRequestId !== null && (modeRaw !== 'activate' || durationDays !== null)) {
+    return {
+      ok: false,
+      message: 'برای تأیید درخواست پرداخت، حالت باید activate باشد و مدت اشتراک باید از پلن ثبت‌شده خوانده شود.',
+    };
+  }
+
   const paymentReference =
     typeof body.paymentReference === 'string' && body.paymentReference.trim()
       ? body.paymentReference.trim().slice(0, 128)
