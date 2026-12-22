@@ -91,3 +91,14 @@ export interface AdminRejectPaymentRequestResponse {
   status: 'rejected';
   reviewedAt: number;
 }
+
+
+export interface AdminPaymentRequest {
+  id: number;
+  telegramUserId: number;
+  planCode: string;
+  amountToman: number;
+  trackingNumber: string;
+  receiptFileId: string | null;
+  createdAt: number;
+}
