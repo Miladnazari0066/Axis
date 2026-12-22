@@ -241,6 +241,33 @@ describe('PostgreSQL RPC error mapping & admin input validation', () => {
       }).ok,
       false
     );
+
+    assert.equal(
+      validateAdminActivationInput({
+        targetTelegramUserId: 123,
+        planCode: 'sub_30d',
+        paymentRequestId: 45,
+        mode: 'extend',
+      }).ok,
+      false
+    );
+    assert.equal(
+      validateAdminActivationInput({
+        targetTelegramUserId: 123,
+        planCode: 'sub_30d',
+        paymentRequestId: 45,
+        durationDays: 90,
+      }).ok,
+      false
+    );
+    assert.equal(
+      validateAdminActivationInput({
+        targetTelegramUserId: 123,
+        planCode: 'sub_30d',
+        paymentRequestId: 45,
+      }).ok,
+      true
+    );
   });
 });
 
