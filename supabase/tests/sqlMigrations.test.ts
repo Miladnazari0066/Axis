@@ -165,7 +165,7 @@ describe('Affordable subscription plans migration checks', () => {
 
   it('offers one 7-day trial, a 90-day plan for 99,000 toman, and a 180-day plan for 149,000 toman', () => {
     assert.match(pricingSql, /name = 'اشتراک سه‌ماهه'[\s\S]*?duration_days = 90[\s\S]*?price_toman = 99000/);
-    assert.match(pricingSql, /WHERE code = 'sub_30d'[\s\S]*?is_active = FALSE/);
+    assert.match(pricingSql, /SET[\s\S]*?is_active = FALSE[\s\S]*?WHERE code = 'sub_30d'/);
     assert.match(pricingSql, /'sub_180d',[\s\S]*?'اشتراک شش‌ماهه',[\s\S]*?180,[\s\S]*?149000/);
     assert.match(pricingSql, /ON CONFLICT \(code\) DO UPDATE/);
   });
