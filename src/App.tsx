@@ -6,6 +6,7 @@ import { Layout } from './components/Layout';
 import { SavingsView } from './components/SavingsView';
 import { SettingsView } from './components/SettingsView';
 import { SplashScreen } from './components/SplashScreen';
+import { SubscriptionGate } from './components/SubscriptionGate';
 import { TransactionModal } from './components/TransactionModal';
 import { TransactionsView } from './components/TransactionsView';
 import { Toast, type ToastMessage } from './components/ui/Toast';
@@ -451,6 +452,7 @@ export default function App() {
   }, []);
 
   return (
+    <SubscriptionGate>
     <>
       {showSplash && <SplashScreen theme={data.theme} onFinish={handleSplashFinish} />}
       <Layout
@@ -550,5 +552,6 @@ export default function App() {
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </>
+    </SubscriptionGate>
   );
 }
