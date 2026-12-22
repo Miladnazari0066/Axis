@@ -20,6 +20,7 @@ export function SubscriptionGate({ children }: Props) {
   const [message, setMessage] = useState('');
   const [selectedPlan, setSelectedPlan] = useState('');
   const [trackingNumber, setTrackingNumber] = useState('');
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [paymentMessage, setPaymentMessage] = useState('');
   const [paymentBusy, setPaymentBusy] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -78,9 +79,22 @@ export function SubscriptionGate({ children }: Props) {
     if (!selectedPaidPlan || selectedPaidPlan.priceToman === null || selectedPaidPlan.priceToman <= 0) return;
     setPaymentBusy(true); setPaymentMessage('');
     try {
-      const result = await createPaymentRequest({ planCode: selectedPaidPlan.code, trackingNumber: trackingNumber.trim() });
+      if (!receiptFile) throw new Error('ابتدا تصویر یا PDF رسید پرداخت را انتخاب کنید.');
+      const receiptBase64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const value = typeof reader.result === 'string' ? reader.result : '';
+          const comma = value.indexOf(',');
+          if (comma < 0) reject(new Error('خواندن فایل رسید ناموفق بود.'));
+          else resolve(value.slice(comma + 1));
+        };
+        reader.onerror = () => reject(new Error('خواندن فایل رسید ناموفق بود.'));
+        reader.readAsDataURL(receiptFile);
+      });
+      const result = await createPaymentRequest({ planCode: selectedPaidPlan.code, trackingNumber: trackingNumber.trim(), receiptBase64, receiptMimeType: receiptFile.type });
       setPaymentMessage(`درخواست شماره ${result.id} ثبت شد و در انتظار بررسی ادمین است.`);
       setTrackingNumber('');
+      setReceiptFile(null);
     } catch (err) {
       setPaymentMessage(err instanceof Error ? err.message : 'ثبت درخواست پرداخت ناموفق بود.');
     } finally { setPaymentBusy(false); }
@@ -166,7 +180,11 @@ export function SubscriptionGate({ children }: Props) {
           {paidPlans.map(plan => <option key={plan.code} value={plan.code}>{plan.name} — {plan.durationDays} روز — {formatPrice(plan.priceToman)}</option>)}
         </select>
         <input value={trackingNumber} onChange={event => setTrackingNumber(event.target.value)} maxLength={64} placeholder="شماره پیگیری بانکی" className="w-full clay-row rounded-xl p-3 bg-transparent text-sm" />
-        <button type="button" disabled={paymentBusy || !selectedPaidPlan || selectedPaidPlan.priceToman === null || selectedPaidPlan.priceToman <= 0 || trackingNumber.trim().length < 4}
+        <label className="block text-xs text-slate-600 dark:text-slate-300">تصویر یا PDF رسید (حداکثر ۵ مگابایت)
+          <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={event => { const file = event.target.files?.[0] ?? null; if (file && (file.size > 5 * 1024 * 1024 || !['image/jpeg','image/png','image/webp','application/pdf'].includes(file.type))) { setReceiptFile(null); setPaymentMessage('فایل باید JPG، PNG، WebP یا PDF و حداکثر ۵ مگابایت باشد.'); event.target.value = ''; return; } setReceiptFile(file); setPaymentMessage(''); }} className="mt-2 block w-full text-xs" />
+        </label>
+        {receiptFile && <p className="text-xs text-emerald-600">فایل انتخاب‌شده: {receiptFile.name}</p>}
+        <button type="button" disabled={paymentBusy || !selectedPaidPlan || selectedPaidPlan.priceToman === null || selectedPaidPlan.priceToman <= 0 || trackingNumber.trim().length < 4 || !receiptFile}
           onClick={() => void submitPayment()} className="w-full clay-btn-violet rounded-2xl py-3 font-bold disabled:opacity-50">
           {paymentBusy ? 'در حال ثبت...' : 'ثبت درخواست پرداخت'}
         </button>
@@ -185,7 +203,7 @@ export function SubscriptionGate({ children }: Props) {
           {paymentQueue.map(item => <article key={item.id} className="clay-row rounded-xl p-3 space-y-2">
             <div className="flex justify-between gap-2 text-sm"><strong>#{item.id} · {item.planCode}</strong><strong>{formatPrice(item.amountToman)}</strong></div>
             <p className="text-xs text-slate-500">کاربر: {item.telegramUserId} · پیگیری: {item.trackingNumber}</p>
-            <p className="text-[11px] text-slate-400">رسید تلگرام: {item.receiptFileId ? 'ثبت شده (شناسه فایل)' : 'ارسال نشده'}</p>
+            {item.receiptUrl ? <a href={item.receiptUrl} target="_blank" rel="noreferrer" className="inline-block text-xs text-violet-600 underline">مشاهده رسید (لینک ۵ دقیقه‌ای)</a> : <p className="text-[11px] text-rose-500">رسید در دسترس نیست</p>}
             <div className="grid grid-cols-2 gap-2">
               <button type="button" disabled={adminBusy} onClick={() => void approvePayment(item)} className="rounded-xl py-2 bg-emerald-600 text-white text-xs font-bold disabled:opacity-50">تأیید و فعال‌سازی</button>
               <button type="button" disabled={adminBusy} onClick={() => void rejectPayment(item)} className="rounded-xl py-2 bg-rose-600 text-white text-xs font-bold disabled:opacity-50">رد درخواست</button>
