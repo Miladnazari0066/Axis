@@ -167,7 +167,9 @@ export async function invokeSubscriptionFunction<TResult>(
     | 'verify-telegram-auth'
     | 'subscription-status'
     | 'activate-trial'
-    | 'verify-access',
+    | 'verify-access'
+    | 'create-payment-request'
+    | 'admin-reject-payment-request',
   options?: InvokeSubscriptionOptions
 ): Promise<TResult> {
   let config: SupabaseSubscriptionConfig | null = options?.config ?? null;
@@ -323,6 +325,50 @@ export async function verifySubscriptionAccess(
   return invokeSubscriptionFunction<VerifyAccessResponse>('verify-access', {
     ...options,
     body: { action },
+  });
+}
+
+
+export interface CreatePaymentRequestInput {
+  planCode: string;
+  trackingNumber: string;
+  receiptFileId?: string | null;
+}
+
+export interface CreatePaymentRequestResponse {
+  id: number;
+  planCode: string;
+  amountToman: number;
+  trackingNumber: string;
+  status: 'pending';
+  createdAt: number;
+}
+
+export interface AdminRejectPaymentRequestResponse {
+  paymentRequestId: number;
+  targetTelegramUserId: number;
+  status: 'rejected';
+  reviewedAt: number;
+}
+
+export async function createPaymentRequest(
+  input: CreatePaymentRequestInput,
+  options?: Omit<InvokeSubscriptionOptions, 'body'>
+): Promise<CreatePaymentRequestResponse> {
+  return invokeSubscriptionFunction<CreatePaymentRequestResponse>('create-payment-request', {
+    ...options,
+    body: input,
+  });
+}
+
+export async function adminRejectPaymentRequest(
+  paymentRequestId: number,
+  note?: string,
+  options?: Omit<InvokeSubscriptionOptions, 'body'>
+): Promise<AdminRejectPaymentRequestResponse> {
+  return invokeSubscriptionFunction<AdminRejectPaymentRequestResponse>('admin-reject-payment-request', {
+    ...options,
+    body: { paymentRequestId, note },
   });
 }
 
