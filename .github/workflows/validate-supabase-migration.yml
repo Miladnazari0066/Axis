@@ -31,11 +31,21 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
       - name: Run tests
         run: npm test
 
       - name: TypeScript check
         run: npm run lint
+
+      - name: Deno Edge Function type check
+        run: |
+          deno check --config supabase/deno.json supabase/functions/create-payment-request/index.ts
+          deno check --config supabase/deno.json supabase/functions/admin-reject-payment-request/index.ts
 
       - name: Production build
         run: npm run build
