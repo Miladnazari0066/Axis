@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   export-and-dry-run:
-    name: Export snapshot and validate without publishing user data
+    name: Inspect Tgcloud schema and validate snapshot safely
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -33,7 +33,7 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Export Tgcloud database snapshot
+      - name: Inspect linked Tgcloud project and schema status
         env:
           TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
         run: |
@@ -41,7 +41,15 @@ jobs:
             echo "Required repository secret TGCLOUD_TOKEN is missing."
             exit 1
           fi
-          npm run tgcloud:export-db
+          echo "=== Tgcloud project status (read-only) ==="
+          npm run tgcloud:status
+          echo "=== Tgcloud schema diff (read-only) ==="
+          npm run tgcloud:diff
+
+      - name: Export Tgcloud database snapshot
+        env:
+          TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
+        run: npm run tgcloud:export-db
 
       - name: Run local dry-run validation (no Supabase writes)
         shell: bash
