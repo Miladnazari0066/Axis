@@ -15,6 +15,10 @@ const rejectionSql = fs.readFileSync(
   path.resolve(process.cwd(), 'supabase/migrations/0003_payment_rejection_rpc.sql'),
   'utf8'
 );
+const paymentConsistencySql = fs.readFileSync(
+  path.resolve(process.cwd(), 'supabase/migrations/0004_payment_subscription_consistency.sql'),
+  'utf8'
+);
 
 describe('Supabase SQL migration static integrity checks', () => {
   it('creates all 8 tables in strict Foreign Key dependency order', () => {
@@ -119,5 +123,19 @@ describe('Atomic payment rejection SQL migration checks', () => {
   it('revokes browser/public execution and grants the RPC only to service_role', () => {
     assert.ok(rejectionSql.includes('REVOKE ALL ON FUNCTION public.reject_payment_request_atomic(BIGINT, BIGINT, TEXT) FROM PUBLIC, anon, authenticated;'));
     assert.ok(rejectionSql.includes('GRANT EXECUTE ON FUNCTION public.reject_payment_request_atomic(BIGINT, BIGINT, TEXT) TO service_role;'));
+  });
+});
+
+
+describe('Payment-to-subscription consistency migration checks', () => {
+  it('locks the referenced payment and enforces approved status, matching user, plan, and admin', () => {
+    assert.match(paymentConsistencySql, /FROM public\\.payment_requests[\\s\\S]*?WHERE id = NEW\\.payment_request_id[\\s\\S]*?FOR UPDATE;/);
+    assert.match(paymentConsistencySql, /v_payment\\.status <> 'approved'/);
+    assert.match(paymentConsistencySql, /v_payment\\.telegram_user_id <> NEW\\.telegram_user_id/);
+    assert.match(paymentConsistencySql, /v_payment\\.plan_code <> NEW\\.plan_code/);
+    assert.match(paymentConsistencySql, /v_payment\\.reviewed_by_admin_id IS DISTINCT FROM NEW\\.granted_by_admin_id/);
+    assert.match(paymentConsistencySql, /CREATE TRIGGER trg_enforce_payment_subscription_match/);
+    assert.match(paymentConsistencySql, /BEFORE INSERT OR UPDATE OF payment_request_id/);
+    assert.match(paymentConsistencySql, /REVOKE ALL ON FUNCTION public\\.enforce_payment_subscription_match\\(\\) FROM PUBLIC, anon, authenticated;/);
   });
 });
