@@ -126,6 +126,16 @@ export async function handleCreatePaymentRequest(req: Request): Promise<Response
       return errorResponse('INVALID_RECEIPT', 'محتوای فایل رسید قابل خواندن نیست.', 400, cors);
     }
 
+    const startsWith = (bytes: number[]) => bytes.every((value, index) => receiptBytes[index] === value);
+    const signatureValid = receiptMimeType === 'image/jpeg'
+      ? startsWith([0xff, 0xd8, 0xff])
+      : receiptMimeType === 'image/png'
+        ? startsWith([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+        : receiptMimeType === 'image/webp'
+          ? startsWith([0x52, 0x49, 0x46, 0x46]) && String.fromCharCode(...receiptBytes.slice(8, 12)) === 'WEBP'
+          : String.fromCharCode(...receiptBytes.slice(0, 5)) === '%PDF-';
+    if (!signatureValid) return errorResponse('INVALID_RECEIPT_CONTENT', 'محتوای فایل با نوع اعلام‌شده مطابقت ندارد.', 400, cors);
+
     const nowIso = new Date(nowMs).toISOString();
     const { error: userError } = await client.from('users').upsert({
       telegram_user_id: verified.user.id,
