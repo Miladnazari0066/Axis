@@ -395,7 +395,7 @@ export async function adminApprovePaymentRequest(
   payment: Pick<AdminPaymentRequest, 'id' | 'telegramUserId' | 'planCode'>,
   options?: Omit<InvokeSubscriptionOptions, 'body'>
 ): Promise<{ subscriptionId: number; targetTelegramUserId: number }> {
-  return invokeSubscriptionFunction('admin-activate-subscription', {
+  return invokeSubscriptionFunction<{ subscriptionId: number; targetTelegramUserId: number }>('admin-activate-subscription', {
     ...options,
     body: {
       targetTelegramUserId: payment.telegramUserId,
