@@ -41,6 +41,8 @@ jobs:
             echo "Required repository secret TGCLOUD_TOKEN is missing."
             exit 1
           fi
+          echo "=== Fetch deployed Tgcloud state (read-only; does not alter project files) ==="
+          npx tgcloud fetch
           echo "=== Tgcloud project status (read-only) ==="
           npm run tgcloud:status
           echo "=== Tgcloud schema diff (read-only) ==="
