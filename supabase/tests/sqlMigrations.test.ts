@@ -140,3 +140,18 @@ describe('Payment-to-subscription consistency migration checks', () => {
     assert.match(paymentConsistencySql, /REVOKE ALL ON FUNCTION public\.enforce_payment_subscription_match\(\) FROM PUBLIC, anon, authenticated;/);
   });
 });
+
+
+describe('Private payment receipt storage migration checks', () => {
+  const receiptStorageSql = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/migrations/0005_private_payment_receipts.sql'),
+    'utf8'
+  );
+  it('creates a private bucket with a 5MB limit and a strict MIME allowlist', () => {
+    assert.match(receiptStorageSql, /'payment-receipts'[\s\S]*?FALSE[\s\S]*?5242880/);
+    assert.match(receiptStorageSql, /image\/jpeg/);
+    assert.match(receiptStorageSql, /image\/png/);
+    assert.match(receiptStorageSql, /application\/pdf/);
+    assert.match(receiptStorageSql, /Intentionally create no anon\/authenticated object policies/);
+  });
+});
