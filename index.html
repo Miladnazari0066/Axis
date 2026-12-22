@@ -20,6 +20,37 @@
   </head>
   <body class="bg-[#EFF1FA] text-slate-800 dark:bg-[#13172B] dark:text-slate-100 antialiased selection:bg-violet-500/20 selection:text-violet-700 dark:selection:text-violet-300">
     <div id="root"></div>
+    <script>
+      (() => {
+        const showDiagnostic = (title, detail) => {
+          const root = document.getElementById('root');
+          if (!root) return;
+          const panel = document.createElement('div');
+          panel.dir = 'rtl';
+          panel.style.cssText = 'min-height:100vh;padding:28px;background:#13172b;color:#fff;font:15px/2 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere';
+          const heading = document.createElement('h2');
+          heading.textContent = title;
+          heading.style.cssText = 'font-size:20px;font-weight:700;margin:0 0 12px';
+          const message = document.createElement('p');
+          message.textContent = detail || 'جزئیات خطا از مرورگر دریافت نشد.';
+          panel.replaceChildren(heading, message);
+          root.replaceChildren(panel);
+        };
+        window.addEventListener('error', (event) => {
+          showDiagnostic('خطا در اجرای AXIS', event.message || 'بارگذاری یکی از فایل‌های برنامه ناموفق بود.');
+        });
+        window.addEventListener('unhandledrejection', (event) => {
+          const reason = event.reason;
+          showDiagnostic('خطای داخلی AXIS', reason && reason.message ? reason.message : String(reason || 'خطای نامشخص'));
+        });
+        window.setTimeout(() => {
+          const root = document.getElementById('root');
+          if (root && root.childElementCount === 0) {
+            showDiagnostic('AXIS اجرا نشد', 'فایل‌های برنامه بارگذاری نشدند یا اجرای اولیه متوقف شده است.');
+          }
+        }, 7000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
