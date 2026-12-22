@@ -55,5 +55,5 @@ jobs:
             admin-list-payment-requests
           do
             echo "Deploying $function..."
-            supabase functions deploy "$function" --project-ref vjktshaoslpzsyflnhpw
+            supabase functions deploy "$function" --project-ref vjktshaoslpzsyflnhpw --yes
           done
