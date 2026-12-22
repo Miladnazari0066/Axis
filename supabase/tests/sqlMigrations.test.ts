@@ -11,6 +11,10 @@ const cronSql = fs.readFileSync(
   path.resolve(process.cwd(), 'supabase/migrations/0002_expire_cron.sql'),
   'utf8'
 );
+const rejectionSql = fs.readFileSync(
+  path.resolve(process.cwd(), 'supabase/migrations/0003_payment_rejection_rpc.sql'),
+  'utf8'
+);
 
 describe('Supabase SQL migration static integrity checks', () => {
   it('creates all 8 tables in strict Foreign Key dependency order', () => {
@@ -99,5 +103,21 @@ describe('Supabase SQL migration static integrity checks', () => {
     assert.ok(cronSql.includes('public.expire_overdue_subscriptions(NULL)'));
     assert.equal(/https?:\/\//i.test(cronSql), false);
     assert.equal(/Bearer\s+/i.test(cronSql), false);
+  });
+});
+
+
+describe('Atomic payment rejection SQL migration checks', () => {
+  it('locks the pending payment row, rejects only pending requests, and writes the audit log atomically', () => {
+    assert.match(rejectionSql, /SELECT \* INTO v_payment[\s\S]*?FROM public\.payment_requests[\s\S]*?FOR UPDATE;/);
+    assert.match(rejectionSql, /IF v_payment\.status <> 'pending' THEN/);
+    assert.match(rejectionSql, /SET status = 'rejected'[\s\S]*?reviewed_by_admin_id = p_admin_telegram_id[\s\S]*?reviewed_at = v_now/);
+    assert.match(rejectionSql, /INSERT INTO public\.admin_audit_logs[\s\S]*?'admin_reject_payment_request'[\s\S]*?'success'/);
+    assert.match(rejectionSql, /RETURN QUERY SELECT p_payment_request_id, v_payment\.telegram_user_id, 'rejected'::TEXT, v_now;/);
+  });
+
+  it('revokes browser/public execution and grants the RPC only to service_role', () => {
+    assert.ok(rejectionSql.includes('REVOKE ALL ON FUNCTION public.reject_payment_request_atomic(BIGINT, BIGINT, TEXT) FROM PUBLIC, anon, authenticated;'));
+    assert.ok(rejectionSql.includes('GRANT EXECUTE ON FUNCTION public.reject_payment_request_atomic(BIGINT, BIGINT, TEXT) TO service_role;'));
   });
 });
