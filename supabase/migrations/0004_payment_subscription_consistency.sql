@@ -11,6 +11,9 @@ DECLARE
   v_plan_duration INTEGER;
 BEGIN
   IF NEW.payment_request_id IS NULL THEN
+    IF TG_OP = 'UPDATE' AND OLD.payment_request_id IS NOT NULL THEN
+      RAISE EXCEPTION 'PAYMENT_SUBSCRIPTION_MISMATCH' USING ERRCODE = 'P0001';
+    END IF;
     RETURN NEW;
   END IF;
 
@@ -45,7 +48,7 @@ $$;
 
 DROP TRIGGER IF EXISTS trg_enforce_payment_subscription_match ON public.subscriptions;
 CREATE TRIGGER trg_enforce_payment_subscription_match
-BEFORE INSERT OR UPDATE OF payment_request_id, telegram_user_id, plan_code, granted_by_admin_id, subscription_type
+BEFORE INSERT OR UPDATE OF payment_request_id, telegram_user_id, plan_code, granted_by_admin_id, subscription_type, start_at, expires_at
 ON public.subscriptions
 FOR EACH ROW
 EXECUTE FUNCTION public.enforce_payment_subscription_match();
