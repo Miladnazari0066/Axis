@@ -41,15 +41,26 @@ export async function handleAdminListPaymentRequests(req: Request): Promise<Resp
       .limit(100);
     if (error) throw error;
 
-    return jsonResponse({ ok: true, data: (data ?? []).map((row) => ({
-      id: Number(row.id),
-      telegramUserId: Number(row.telegram_user_id),
-      planCode: row.plan_code,
-      amountToman: row.amount_toman,
-      trackingNumber: row.tracking_number,
-      receiptFileId: row.receipt_file_id,
-      createdAt: Date.parse(row.created_at),
-    })) }, 200, cors);
+    const items = await Promise.all((data ?? []).map(async (row) => {
+      const receiptPath = typeof row.receipt_file_id === 'string' ? row.receipt_file_id : null;
+      let receiptUrl: string | null = null;
+      if (receiptPath) {
+        const { data: signed, error: signedError } = await client.storage.from('payment-receipts').createSignedUrl(receiptPath, 300);
+        if (signedError) throw signedError;
+        receiptUrl = signed.signedUrl;
+      }
+      return {
+        id: Number(row.id),
+        telegramUserId: Number(row.telegram_user_id),
+        planCode: row.plan_code,
+        amountToman: row.amount_toman,
+        trackingNumber: row.tracking_number,
+        receiptFileId: receiptPath,
+        receiptUrl,
+        createdAt: Date.parse(row.created_at),
+      };
+    }));
+    return jsonResponse({ ok: true, data: items }, 200, cors);
   } catch (err) {
     if (err instanceof MissingConfigError) return errorResponse(err.code, err.publicMessage, err.status, cors);
     console.error('admin_list_payment_requests_failed', err);
@@ -100,10 +111,20 @@ export async function handleCreatePaymentRequest(req: Request): Promise<Response
     if (!body) return errorResponse('INVALID_REQUEST', 'بدنه درخواست نامعتبر است.', 400, cors);
     const planCode = typeof body.planCode === 'string' ? body.planCode.trim() : '';
     const trackingNumber = typeof body.trackingNumber === 'string' ? body.trackingNumber.trim() : '';
-    const receiptFileId = typeof body.receiptFileId === 'string' ? body.receiptFileId.trim() : null;
+    const receiptBase64 = typeof body.receiptBase64 === 'string' ? body.receiptBase64 : '';
+    const receiptMimeType = typeof body.receiptMimeType === 'string' ? body.receiptMimeType.toLowerCase() : '';
     if (!/^[a-z0-9_]{2,32}$/.test(planCode)) return errorResponse('INVALID_PLAN', 'طرح اشتراک انتخاب‌شده معتبر نیست.', 400, cors);
     if (!/^[A-Za-z0-9_-]{4,64}$/.test(trackingNumber)) return errorResponse('INVALID_TRACKING_NUMBER', 'شماره پیگیری باید ۴ تا ۶۴ کاراکتر انگلیسی، عدد یا خط تیره باشد.', 400, cors);
-    if (receiptFileId !== null && (receiptFileId.length < 8 || receiptFileId.length > 512)) return errorResponse('INVALID_RECEIPT', 'شناسه رسید نامعتبر است.', 400, cors);
+    if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(receiptMimeType)) return errorResponse('INVALID_RECEIPT_TYPE', 'رسید باید JPG، PNG، WebP یا PDF باشد.', 400, cors);
+    if (!receiptBase64 || receiptBase64.length > 7_000_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(receiptBase64)) return errorResponse('INVALID_RECEIPT', 'فایل رسید نامعتبر یا بیش از حد بزرگ است.', 400, cors);
+    let receiptBytes: Uint8Array;
+    try {
+      const binary = atob(receiptBase64);
+      if (binary.length === 0 || binary.length > 5 * 1024 * 1024) return errorResponse('INVALID_RECEIPT', 'حجم رسید باید حداکثر ۵ مگابایت باشد.', 413, cors);
+      receiptBytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    } catch {
+      return errorResponse('INVALID_RECEIPT', 'محتوای فایل رسید قابل خواندن نیست.', 400, cors);
+    }
 
     const nowIso = new Date(nowMs).toISOString();
     const { error: userError } = await client.from('users').upsert({
@@ -122,16 +143,25 @@ export async function handleCreatePaymentRequest(req: Request): Promise<Response
       return errorResponse('PLAN_UNAVAILABLE', 'قیمت این طرح هنوز تعیین نشده یا طرح قابل خرید نیست.', 409, cors);
     }
 
+    const extension = receiptMimeType === 'image/jpeg' ? 'jpg' : receiptMimeType === 'image/png' ? 'png' : receiptMimeType === 'image/webp' ? 'webp' : 'pdf';
+    const receiptPath = `${verified.user.id}/${crypto.randomUUID()}.${extension}`;
+    const { error: uploadError } = await client.storage.from('payment-receipts').upload(receiptPath, receiptBytes, {
+      contentType: receiptMimeType,
+      upsert: false,
+    });
+    if (uploadError) throw uploadError;
+
     const { data: payment, error: insertError } = await client.from('payment_requests').insert({
       telegram_user_id: verified.user.id,
       plan_code: plan.code,
       amount_toman: plan.price_toman,
       tracking_number: trackingNumber,
-      receipt_file_id: receiptFileId,
+      receipt_file_id: receiptPath,
       status: 'pending',
     }).select('id, plan_code, amount_toman, tracking_number, status, created_at').single();
 
     if (insertError) {
+      await client.storage.from('payment-receipts').remove([receiptPath]);
       if (insertError.code === '23505' && insertError.message.includes('uidx_payment_one_pending_per_user')) {
         return errorResponse('PENDING_PAYMENT_EXISTS', 'برای حساب شما یک درخواست پرداخت در انتظار بررسی وجود دارد.', 409, cors);
       }
