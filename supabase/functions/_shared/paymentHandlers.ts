@@ -1,8 +1,3 @@
-import { buildCorsHeaders, errorResponse, handlePreflight, jsonResponse } from './cors.ts';
-import { readAllowedOriginsConfig, readAdminMaxInitDataAgeSeconds, readRequiredAdminIds, readRequiredSecrets, MissingConfigError } from './envConfig.ts';
-import { extractClientIp, hashRateLimitIdentifier } from './rateLimit.ts';
-import { extractRawInitDataFromRequest, verifyTelegramInitData } from './telegramAuth.ts';
-import { createSupabaseAdminClient, denoEnvReader } from './supabaseAdmin.ts';
 
 export async function handleAdminListPaymentRequests(req: Request): Promise<Response> {
   const env = denoEnvReader;
