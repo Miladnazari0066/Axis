@@ -134,6 +134,7 @@ describe('Payment-to-subscription consistency migration checks', () => {
     assert.match(paymentConsistencySql, /v_payment\.telegram_user_id <> NEW\.telegram_user_id/);
     assert.match(paymentConsistencySql, /v_payment\.plan_code <> NEW\.plan_code/);
     assert.match(paymentConsistencySql, /v_payment\.reviewed_by_admin_id IS DISTINCT FROM NEW\.granted_by_admin_id/);
+    assert.match(paymentConsistencySql, /NEW\.expires_at <> NEW\.start_at \+ make_interval\(days => v_plan_duration\)/);
     assert.match(paymentConsistencySql, /CREATE TRIGGER trg_enforce_payment_subscription_match/);
     assert.match(paymentConsistencySql, /BEFORE INSERT OR UPDATE OF payment_request_id/);
     assert.match(paymentConsistencySql, /REVOKE ALL ON FUNCTION public\.enforce_payment_subscription_match\(\) FROM PUBLIC, anon, authenticated;/);
