@@ -36,3 +36,6 @@ verify_jwt = false
 
 [functions.admin-reject-payment-request]
 verify_jwt = false
+
+[functions.admin-list-payment-requests]
+verify_jwt = false
