@@ -334,7 +334,8 @@ export async function verifySubscriptionAccess(
 export interface CreatePaymentRequestInput {
   planCode: string;
   trackingNumber: string;
-  receiptFileId?: string | null;
+  receiptBase64: string;
+  receiptMimeType: string;
 }
 
 export interface CreatePaymentRequestResponse {
@@ -382,6 +383,7 @@ export interface AdminPaymentRequest {
   amountToman: number;
   trackingNumber: string;
   receiptFileId: string | null;
+  receiptUrl: string | null;
   createdAt: number;
 }
 
