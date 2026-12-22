@@ -46,6 +46,7 @@ jobs:
         run: |
           deno check --config supabase/deno.json supabase/functions/create-payment-request/index.ts
           deno check --config supabase/deno.json supabase/functions/admin-reject-payment-request/index.ts
+          deno check --config supabase/deno.json supabase/functions/admin-list-payment-requests/index.ts
 
       - name: Production build
         run: npm run build
