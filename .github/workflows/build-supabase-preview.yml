@@ -2,6 +2,9 @@ name: Build AXIS Supabase Preview
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - supabase-migration
 
 permissions:
   contents: read
