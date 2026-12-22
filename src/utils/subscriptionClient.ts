@@ -169,7 +169,8 @@ export async function invokeSubscriptionFunction<TResult>(
     | 'activate-trial'
     | 'verify-access'
     | 'create-payment-request'
-    | 'admin-reject-payment-request',
+    | 'admin-reject-payment-request'
+    | 'admin-list-payment-requests',
   options?: InvokeSubscriptionOptions
 ): Promise<TResult> {
   let config: SupabaseSubscriptionConfig | null = options?.config ?? null;
