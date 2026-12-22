@@ -170,7 +170,8 @@ export async function invokeSubscriptionFunction<TResult>(
     | 'verify-access'
     | 'create-payment-request'
     | 'admin-reject-payment-request'
-    | 'admin-list-payment-requests',
+    | 'admin-list-payment-requests'
+    | 'admin-activate-subscription',
   options?: InvokeSubscriptionOptions
 ): Promise<TResult> {
   let config: SupabaseSubscriptionConfig | null = options?.config ?? null;
@@ -370,6 +371,39 @@ export async function adminRejectPaymentRequest(
   return invokeSubscriptionFunction<AdminRejectPaymentRequestResponse>('admin-reject-payment-request', {
     ...options,
     body: { paymentRequestId, note },
+  });
+}
+
+
+export interface AdminPaymentRequest {
+  id: number;
+  telegramUserId: number;
+  planCode: string;
+  amountToman: number;
+  trackingNumber: string;
+  receiptFileId: string | null;
+  createdAt: number;
+}
+
+export async function fetchAdminPaymentRequests(
+  options?: Omit<InvokeSubscriptionOptions, 'body'>
+): Promise<AdminPaymentRequest[]> {
+  return invokeSubscriptionFunction<AdminPaymentRequest[]>('admin-list-payment-requests', options);
+}
+
+export async function adminApprovePaymentRequest(
+  payment: Pick<AdminPaymentRequest, 'id' | 'telegramUserId' | 'planCode'>,
+  options?: Omit<InvokeSubscriptionOptions, 'body'>
+): Promise<{ subscriptionId: number; targetTelegramUserId: number }> {
+  return invokeSubscriptionFunction('admin-activate-subscription', {
+    ...options,
+    body: {
+      targetTelegramUserId: payment.telegramUserId,
+      planCode: payment.planCode,
+      mode: 'activate',
+      paymentRequestId: payment.id,
+      note: 'تأیید پرداخت از پنل مدیریت AXIS',
+    },
   });
 }
 
