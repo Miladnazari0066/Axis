@@ -4,10 +4,6 @@ import { extractClientIp, hashRateLimitIdentifier } from './rateLimit.ts';
 import { extractRawInitDataFromRequest, verifyTelegramInitData } from './telegramAuth.ts';
 import { createSupabaseAdminClient, denoEnvReader } from './supabaseAdmin.ts';
 
-function fail(req: Request, env: typeof denoEnvReader, code: string, message: string, status: number) {
-  return errorResponse(code, message, status, buildCorsHeaders(req.headers.get('origin'), readAllowedOriginsConfig(env)));
-}
-
 async function parseBody(req: Request): Promise<Record<string, unknown> | null> {
   try {
     const value = await req.json();
@@ -136,27 +132,22 @@ export async function handleAdminRejectPaymentRequest(req: Request): Promise<Res
     if (replayError) throw replayError;
     if (!replayClaimed) return errorResponse('REPLAY_DETECTED', 'این درخواست قبلاً پردازش شده است.', 409, cors);
 
-    const reviewedAt = new Date(nowMs).toISOString();
-    const { data: payment, error: updateError } = await client.from('payment_requests')
-      .update({ status: 'rejected', reviewed_by_admin_id: verified.user.id,
-        review_note: note || 'رد درخواست توسط ادمین', reviewed_at: reviewedAt })
-      .eq('id', paymentRequestId).eq('status', 'pending')
-      .select('id, telegram_user_id, plan_code, amount_toman, tracking_number, status, reviewed_at')
-      .maybeSingle();
-    if (updateError) throw updateError;
-    if (!payment) return errorResponse('PAYMENT_NOT_PENDING', 'درخواست پرداخت پیدا نشد یا قبلاً بررسی شده است.', 409, cors);
-
-    const { error: auditError } = await client.from('admin_audit_logs').insert({
-      admin_telegram_id: verified.user.id, command: 'admin_reject_payment_request',
-      target_telegram_id: payment.telegram_user_id,
-      arguments_json: { payment_request_id: paymentRequestId, note: note || null },
-      result_status: 'success', result_message: 'Payment request rejected',
+    const { data: rejectedRows, error: rejectError } = await client.rpc('reject_payment_request_atomic', {
+      p_payment_request_id: paymentRequestId,
+      p_admin_telegram_id: verified.user.id,
+      p_note: note || null,
     });
-    if (auditError) throw auditError;
+    if (rejectError) {
+      if (rejectError.message.includes('PAYMENT_REQUEST_NOT_FOUND')) return errorResponse('PAYMENT_NOT_FOUND', 'درخواست پرداخت پیدا نشد.', 404, cors);
+      if (rejectError.message.includes('PAYMENT_ALREADY_PROCESSED')) return errorResponse('PAYMENT_NOT_PENDING', 'این درخواست قبلاً بررسی شده است.', 409, cors);
+      throw rejectError;
+    }
+    const rejected = Array.isArray(rejectedRows) ? rejectedRows[0] : rejectedRows;
+    if (!rejected) throw new Error('Empty rejection RPC result');
 
     return jsonResponse({ ok: true, data: {
-      paymentRequestId: payment.id, targetTelegramUserId: payment.telegram_user_id,
-      status: payment.status, reviewedAt: Date.parse(payment.reviewed_at),
+      paymentRequestId: rejected.payment_request_id, targetTelegramUserId: rejected.target_telegram_user_id,
+      status: rejected.payment_status, reviewedAt: Date.parse(rejected.reviewed_at),
     } }, 200, cors);
   } catch (err) {
     if (err instanceof MissingConfigError) return errorResponse(err.code, err.publicMessage, err.status, cors);
