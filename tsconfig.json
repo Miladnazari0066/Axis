@@ -4,7 +4,9 @@
     "experimentalDecorators": true,
     "useDefineForClassFields": false,
     "module": "ESNext",
-    "types": ["vite/client"],
+    "types": [
+      "vite/client"
+    ],
     "lib": [
       "ES2022",
       "DOM",
@@ -26,7 +28,6 @@
   },
   "exclude": [
     "dist",
-    "supabase/functions/*/index.ts",
-    "supabase/functions/_shared/supabaseAdmin.ts"
+    "supabase/functions/**"
   ]
 }
