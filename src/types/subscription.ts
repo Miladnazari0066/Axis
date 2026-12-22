@@ -68,3 +68,26 @@ export interface TelegramAuthVerificationResponse {
   user: SubscriptionUserSummary;
   verifiedAt: number;
 }
+
+
+export interface CreatePaymentRequestInput {
+  planCode: string;
+  trackingNumber: string;
+  receiptFileId?: string | null;
+}
+
+export interface CreatePaymentRequestResponse {
+  id: number;
+  planCode: string;
+  amountToman: number;
+  trackingNumber: string;
+  status: 'pending';
+  createdAt: number;
+}
+
+export interface AdminRejectPaymentRequestResponse {
+  paymentRequestId: number;
+  targetTelegramUserId: number;
+  status: 'rejected';
+  reviewedAt: number;
+}
