@@ -83,13 +83,13 @@ export function SubscriptionGate({ children }: Props) {
     if (!trialResult.context) {
       setMessage(trialResult.error
         ? `فعال‌سازی انجام نشد [${trialResult.error.code}]: ${trialResult.error.message}`
-        : 'فعال‌سازی دوره آزمایشی انجام نشد.');
+        : 'فعال‌سازی اشتراک آزمایشی انجام نشد.');
       setActionLoading(false);
       return;
     }
     const access = await subscription.checkAccess('general_access');
     setAuthorized(Boolean(access?.authorized));
-    if (!access?.authorized) setMessage('دوره آزمایشی فعال شد، اما تأیید دسترسی از سرور ناموفق بود. دوباره بررسی کنید.');
+    if (!access?.authorized) setMessage('اشتراک آزمایشی فعال شد، اما تأیید دسترسی از سرور ناموفق بود. دوباره بررسی کنید.');
     setActionLoading(false);
   };
 
@@ -163,7 +163,7 @@ export function SubscriptionGate({ children }: Props) {
         <section aria-label="وضعیت اشتراک" className="clay-row rounded-2xl border border-violet-200/70 dark:border-violet-800/60 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="text-xs text-slate-500 dark:text-slate-400">وضعیت اشتراک</p>
-            <p className="font-bold text-sm text-slate-900 dark:text-white mt-1">{isTrial ? 'دوره آزمایشی ۷ روزه' : (currentSubscription?.planName ?? 'اشتراک فعال')}</p>
+            <p className="font-bold text-sm text-slate-900 dark:text-white mt-1">{isTrial ? 'اشتراک آزمایشی ۷ روزه' : (currentSubscription?.planName ?? 'اشتراک فعال')}</p>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">پایان اعتبار: {new Intl.DateTimeFormat('fa-IR', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(expiresAt))}</p>
           </div>
           <div className="text-left shrink-0">
