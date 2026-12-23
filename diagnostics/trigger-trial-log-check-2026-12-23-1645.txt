@@ -1,0 +1,1 @@
+Read-only diagnostic trigger. No secrets or personal data.
