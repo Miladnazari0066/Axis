@@ -288,10 +288,11 @@ export async function invokeSubscriptionFunction<TResult>(
       );
     }
     const errorType = err instanceof Error ? err.name : typeof err;
+    const errorMessage = err instanceof Error ? err.message.slice(0, 180) : 'unknown';
     const origin = typeof window !== 'undefined' ? window.location.origin : 'unknown';
     throw new SupabaseSubscriptionError(
       'NETWORK_ERROR',
-      `خطا در ارتباط با سرویس اشتراک (نوع: ${errorType}، مبدأ: ${origin}).`,
+      `خطا در ارتباط با سرویس اشتراک (نوع: ${errorType}، جزئیات: ${errorMessage || 'بدون جزئیات'}، مبدأ: ${origin}).`,
       0
     );
   } finally {
