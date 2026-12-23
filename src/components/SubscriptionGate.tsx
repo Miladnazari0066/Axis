@@ -60,10 +60,10 @@ export function SubscriptionGate({ children }: Props) {
   const handleTrial = async () => {
     setActionLoading(true);
     setMessage('');
-    const context = await subscription.startTrial();
-    if (!context) {
-      setMessage(subscription.error
-        ? `فعال‌سازی انجام نشد [${subscription.error.code}]: ${subscription.error.message}`
+    const trialResult = await subscription.startTrialDetailed();
+    if (!trialResult.context) {
+      setMessage(trialResult.error
+        ? `فعال‌سازی انجام نشد [${trialResult.error.code}]: ${trialResult.error.message}`
         : 'فعال‌سازی دوره آزمایشی انجام نشد.');
       setActionLoading(false);
       return;
