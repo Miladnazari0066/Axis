@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarClock, Clock3, Crown, History, ShieldCheck, UserRound } from 'lucide-react';
+import { Clock3, Crown, History, ShieldCheck } from 'lucide-react';
 import { useSubscription } from '../hooks/useSubscription';
 
 function formatRemaining(expiration: number, now: number): string {
