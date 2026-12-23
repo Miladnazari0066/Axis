@@ -287,9 +287,11 @@ export async function invokeSubscriptionFunction<TResult>(
         0
       );
     }
+    const errorType = err instanceof Error ? err.name : typeof err;
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'unknown';
     throw new SupabaseSubscriptionError(
       'NETWORK_ERROR',
-      'خطا در برقراری ارتباط شبکه با سرویس اشتراک.',
+      `خطا در ارتباط با سرویس اشتراک (نوع: ${errorType}، مبدأ: ${origin}).`,
       0
     );
   } finally {
