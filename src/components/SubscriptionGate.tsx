@@ -28,10 +28,14 @@ export function SubscriptionGate({ children }: Props) {
   const [adminMessage, setAdminMessage] = useState('');
   const [paymentQueue, setPaymentQueue] = useState<AdminPaymentRequest[]>([]);
   const check = useCallback(async (background = false) => {
-    if (!background) {
-      setChecking(true);
-      setMessage('');
+    if (background) {
+      // Keep the current screen mounted; only revalidate authorization with the server.
+      const access = await subscription.checkAccess('general_access');
+      if (access) setAuthorized(access.authorized);
+      return;
     }
+    setChecking(true);
+    setMessage('');
     const context = await subscription.refresh();
     if (!context) {
       if (!background) {
