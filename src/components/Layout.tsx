@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  UserRound,
   CalendarClock,
   LayoutDashboard,
   Moon,
@@ -28,6 +29,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'savings', label: 'پس‌انداز و قلک‌ها', shortLabel: 'پس‌انداز', icon: PiggyBank },
   { id: 'focus', label: 'تمرکز و اهداف', shortLabel: 'تمرکز', icon: Target },
   { id: 'settings', label: 'تنظیمات و پشتیبان', shortLabel: 'تنظیمات', icon: Settings },
+  { id: 'profile', label: 'پروفایل کاربر', shortLabel: 'پروفایل', icon: UserRound },
 ];
 
 const PAGE_TITLES: Record<NavTab, string> = {
@@ -37,6 +39,7 @@ const PAGE_TITLES: Record<NavTab, string> = {
   savings: 'پس‌انداز و قلک‌ها',
   focus: 'تمرکز و اهداف',
   settings: 'تنظیمات و پشتیبان‌گیری',
+  profile: 'پروفایل کاربر',
 };
 
 interface LayoutProps {
@@ -218,7 +221,7 @@ export function Layout({
         aria-label="ناوبری موبایل"
         className="lg:hidden fixed bottom-2 inset-x-3 z-30 clay-card rounded-[24px] px-1.5 py-1.5"
       >
-        <div className="grid grid-cols-6 gap-0.5 max-w-lg mx-auto">
+        <div className="grid grid-cols-7 gap-0.5 max-w-lg mx-auto">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
