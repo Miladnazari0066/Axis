@@ -131,6 +131,19 @@ function handleCaughtError(
   if (err instanceof TelegramAuthError) {
     return errorResponse(err.code, err.message, err.status, corsHeaders);
   }
+
+  const errorName = err instanceof Error ? err.name : 'UnknownError';
+  const rawMessage = err instanceof Error ? err.message : String(err);
+  const safeMessage = rawMessage
+    .replace(/Bearer\\s+[^\\s]+/gi, 'Bearer [REDACTED]')
+    .replace(/sb_(?:secret|publishable)_[A-Za-z0-9_-]+/g, '[REDACTED_SUPABASE_KEY]')
+    .replace(/bot\\d+:[A-Za-z0-9_-]+/g, '[REDACTED_TELEGRAM_TOKEN]')
+    .slice(0, 500);
+  emitServerSecurityLog(deps, 'backend_unhandled_error', {
+    endpoint,
+    errorName,
+    errorMessage: safeMessage,
+  });
   return errorResponse('INTERNAL_ERROR', 'خطای داخلی سرور رخ داد.', 500, corsHeaders);
 }
 
