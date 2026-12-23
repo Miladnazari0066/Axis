@@ -148,9 +148,9 @@ describe('Payment-to-subscription consistency migration checks', () => {
 
 describe('Approved purchase replacement migration checks', () => {
   it('replaces an active subscription only after payment approval in the same transaction', () => {
-    assert.match(replacementSql, /IF p_payment_request_id IS NOT NULL THEN[\\s\\S]*?SET status = 'approved'[\\s\\S]*?reviewed_at = v_now/);
-    assert.match(replacementSql, /IF p_mode = 'replace' AND FOUND THEN[\\s\\S]*?SET status = 'revoked'[\\s\\S]*?v_start := v_now/);
-    assert.match(replacementSql, /'revoked',[\\s\\S]*?'اشتراک قبلی پس از تأیید پرداخت/);
+    assert.match(replacementSql, /IF p_payment_request_id IS NOT NULL THEN[\s\S]*?SET status = 'approved'[\s\S]*?reviewed_at = v_now/);
+    assert.match(replacementSql, /IF p_mode = 'replace' AND FOUND THEN[\s\S]*?SET status = 'revoked'[\s\S]*?v_start := v_now/);
+    assert.match(replacementSql, /'revoked',[\s\S]*?'اشتراک قبلی پس از تأیید پرداخت/);
   });
 });
 
