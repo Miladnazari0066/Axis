@@ -1,0 +1,1 @@
+Safe diagnostic trigger. No credentials or user data.
