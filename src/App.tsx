@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DashboardView } from './components/DashboardView';
+import { ProfileView } from './components/ProfileView';
 import { FocusGoalsView, type TimerMode } from './components/FocusGoalsView';
 import { InstallmentsView } from './components/InstallmentsView';
 import { Layout } from './components/Layout';
@@ -526,6 +527,8 @@ export default function App() {
             onDeleteMilestone={handleDeleteMilestone}
           />
         )}
+
+        {activeTab === 'profile' && <ProfileView />}
 
         {activeTab === 'settings' && (
           <SettingsView
