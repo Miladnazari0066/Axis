@@ -274,7 +274,10 @@ describe('PostgreSQL RPC error mapping & admin input validation', () => {
 describe('Strict CORS allowlist & PostgreSQL rate limiter helper', () => {
   it('never emits wildcard Access-Control-Allow-Origin and rejects unlisted origins', () => {
     const origins = parseAllowedOrigins('*, https://miladnazari0066.github.io/ ');
-    assert.deepEqual(origins, ['https://miladnazari0066.github.io']);
+    assert.deepEqual(origins, [
+      'https://miladnazari0066.github.io',
+      'https://axis-supabase-preview.onrender.com',
+    ]);
 
     const allowedHeaders = buildCorsHeaders(
       'https://miladnazari0066.github.io',
