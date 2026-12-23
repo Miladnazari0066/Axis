@@ -14,15 +14,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Query recent Supabase logs without source assumptions
+      - name: Query Edge Function invocation and runtime logs
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           PROJECT_REF: vjktshaoslpzsyflnhpw
         run: |
           set -euo pipefail
-          START="$(date -u -d '90 minutes ago' +'%Y-%m-%dT%H:%M:%SZ')"
+          START="$(date -u -d '6 hours ago' +'%Y-%m-%dT%H:%M:%SZ')"
           END="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-          SQL="SELECT timestamp, source, event_message, metadata FROM logs WHERE timestamp >= toDateTime64('${START}', 3) ORDER BY timestamp DESC LIMIT 300"
+          SQL="SELECT timestamp, source, event_message, log_attributes FROM logs WHERE timestamp >= toDateTime64('${START}', 3) AND source IN ('function_edge_logs','function_logs','edge_logs') ORDER BY timestamp DESC LIMIT 300"
           HTTP_STATUS="$(curl --silent --show-error --get \
             "https://api.supabase.com/v1/projects/${PROJECT_REF}/analytics/endpoints/logs" \
             --header "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
@@ -31,4 +31,4 @@ jobs:
             --data-urlencode "iso_timestamp_end=${END}" \
             --output logs.json --write-out '%{http_code}')"
           echo "SUPABASE_LOGS_HTTP_STATUS=${HTTP_STATUS}"
-          node -e "const fs=require('fs');const raw=fs.readFileSync('logs.json','utf8');let x;try{x=JSON.parse(raw)}catch{console.log('NON_JSON_RESPONSE='+raw.slice(0,1200));process.exit(0)}if(Number(process.argv[1])>=400){console.log('API_ERROR='+JSON.stringify(x).slice(0,1800));process.exit(0)}const rows=x.result||[];for(const r of rows){const m=JSON.stringify(r.metadata||{});console.log(JSON.stringify({timestamp:r.timestamp,source:r.source,event_message:r.event_message,metadata:m.slice(0,1800)}));}console.log('TOTAL_ROWS='+rows.length);" "${HTTP_STATUS}"
+          node -e "const fs=require('fs');const raw=fs.readFileSync('logs.json','utf8');let x;try{x=JSON.parse(raw)}catch{console.log('NON_JSON_RESPONSE='+raw.slice(0,1000));process.exit(0)}if(Number(process.argv[1])>=400){console.log('API_ERROR='+JSON.stringify(x).slice(0,1500));process.exit(0)}if(x.error||x.message){console.log('QUERY_ERROR='+JSON.stringify({error:x.error,message:x.message,details:x.details}).slice(0,1500));process.exit(0)}const rows=Array.isArray(x.result)?x.result:(Array.isArray(x)?x:[]);console.log('RESPONSE_KEYS='+Object.keys(x).join(','));for(const r of rows){const a=r.log_attributes||{};console.log(JSON.stringify({timestamp:r.timestamp,source:r.source,path:a['request.path']||a['url.path']||'',status:a['response.status_code']||'',execution_id:a.execution_id||'',event_message:String(r.event_message||'').slice(0,1200)}));}console.log('TOTAL_ROWS='+rows.length);if(!rows.length)console.log('RAW_RESPONSE_PREVIEW='+JSON.stringify(x).slice(0,2000));" "${HTTP_STATUS}"
