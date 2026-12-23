@@ -1,0 +1,1 @@
+Safe diagnostic trigger after user reproduced activate-trial INTERNAL_ERROR at 2026-12-23 16:25 +03:30. No secrets or user data.
