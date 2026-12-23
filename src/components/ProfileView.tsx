@@ -19,11 +19,25 @@ function formatDate(timestamp: number): string {
 export function ProfileView() {
   const subscription = useSubscription(true);
   const [now, setNow] = useState(Date.now());
+  const [refreshMessage, setRefreshMessage] = useState('');
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
+
+  const handleRefresh = async () => {
+    setRefreshMessage('در حال دریافت آخرین وضعیت از سرور...');
+    const result = await subscription.refresh();
+    if (result) {
+      setNow(Date.now());
+      setRefreshMessage(`اطلاعات با موفقیت بروزرسانی شد · ${formatDate(result.checkedAt)}`);
+    } else {
+      setRefreshMessage('بروزرسانی ناموفق بود. اتصال تلگرام و اینترنت را بررسی و دوباره تلاش کنید.');
+    }
+  };
+
+
 
   const user = subscription.context?.user;
   const current = subscription.context?.subscription;
@@ -77,9 +91,10 @@ export function ProfileView() {
             </>}
           </>
         ) : <p className="text-sm text-slate-500">اطلاعات اشتراک در دسترس نیست.</p>}
-        <button type="button" onClick={() => void subscription.refresh()} disabled={subscription.loading} className="w-full clay-row rounded-xl py-2.5 text-sm font-bold text-violet-700 dark:text-violet-300 disabled:opacity-50">
-          {subscription.loading ? 'در حال بروزرسانی...' : 'بروزرسانی اطلاعات اشتراک'}
+        <button type="button" onClick={() => void handleRefresh()} disabled={subscription.loading} className="w-full clay-row rounded-xl py-2.5 text-sm font-bold text-violet-700 dark:text-violet-300 disabled:opacity-50">
+          {subscription.loading ? 'در حال دریافت اطلاعات...' : 'بروزرسانی اطلاعات اشتراک'}
         </button>
+        {refreshMessage && <p role="status" aria-live="polite" className="text-xs leading-6 text-slate-500 dark:text-slate-400">{refreshMessage}</p>}
       </section>
 
       <section className="clay-card p-5 space-y-3">
