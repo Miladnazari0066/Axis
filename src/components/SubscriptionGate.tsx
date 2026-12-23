@@ -31,7 +31,8 @@ export function SubscriptionGate({ children }: Props) {
     if (background) {
       // Keep the current screen mounted; only revalidate authorization with the server.
       const access = await subscription.checkAccess('general_access');
-      if (access) setAuthorized(access.authorized);
+      // Fail closed: a failed revalidation must not preserve stale authorization.
+      setAuthorized(Boolean(access?.authorized));
       return;
     }
     setChecking(true);
