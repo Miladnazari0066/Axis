@@ -6,16 +6,6 @@ import { adminApprovePaymentRequest, adminRejectPaymentRequest, createPaymentReq
 
 interface Props { children: ReactNode }
 
-function formatRemainingTime(expirationTimestamp: number, now: number): string {
-  const totalSeconds = Math.max(0, Math.floor((expirationTimestamp - now) / 1000));
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor((totalSeconds % 86400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  if (days > 0) return `${days} روز و ${hours} ساعت`;
-  if (hours > 0) return `${hours} ساعت و ${minutes} دقیقه`;
-  return `${minutes} دقیقه`;
-}
-
 function formatPrice(value: number | null): string {
   if (value === null) return 'قیمت به‌زودی اعلام می‌شود';
   if (value === 0) return 'رایگان';
@@ -37,16 +27,6 @@ export function SubscriptionGate({ children }: Props) {
   const [adminBusy, setAdminBusy] = useState(false);
   const [adminMessage, setAdminMessage] = useState('');
   const [paymentQueue, setPaymentQueue] = useState<AdminPaymentRequest[]>([]);
-  const [clockNow, setClockNow] = useState(() => Date.now());
-  const expirationTimestamp = subscription.context?.subscription.expirationTimestamp ?? null;
-
-  useEffect(() => {
-    if (!authorized || expirationTimestamp === null) return;
-    setClockNow(Date.now());
-    const timer = window.setInterval(() => setClockNow(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
-  }, [authorized, expirationTimestamp]);
-
   const check = useCallback(async () => {
     setChecking(true);
     setMessage('');
@@ -155,25 +135,7 @@ export function SubscriptionGate({ children }: Props) {
   }
 
   if (authorized) {
-    const currentSubscription = subscription.context?.subscription;
-    const isTrial = currentSubscription?.subscriptionType === 'trial';
-    const expiresAt = currentSubscription?.expirationTimestamp ?? null;
-    return <>
-      {expiresAt !== null && <div dir="rtl" className="mx-auto max-w-7xl px-4 pt-3">
-        <section aria-label="وضعیت اشتراک" className="clay-row rounded-2xl border border-violet-200/70 dark:border-violet-800/60 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-xs text-slate-500 dark:text-slate-400">وضعیت اشتراک</p>
-            <p className="font-bold text-sm text-slate-900 dark:text-white mt-1">{isTrial ? 'اشتراک آزمایشی ۷ روزه' : (currentSubscription?.planName ?? 'اشتراک فعال')}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">پایان اعتبار: {new Intl.DateTimeFormat('fa-IR', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(expiresAt))}</p>
-          </div>
-          <div className="text-left shrink-0">
-            <p className="text-xs text-slate-500 dark:text-slate-400">زمان باقی‌مانده</p>
-            <p className="text-sm sm:text-base font-extrabold text-violet-700 dark:text-violet-300 mt-1 tabular-nums">{formatRemainingTime(expiresAt, clockNow)}</p>
-          </div>
-        </section>
-      </div>}
-      {children}
-    </>;
+    return <>{children}</>;
   }
 
   const configMissing = subscription.mode !== 'live';
