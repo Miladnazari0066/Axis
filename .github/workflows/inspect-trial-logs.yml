@@ -23,11 +23,12 @@ jobs:
           START="$(date -u -d '60 minutes ago' +'%Y-%m-%dT%H:%M:%SZ')"
           END="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
           SQL="SELECT timestamp, source, event_message, log_attributes['function_id'] AS function_id, log_attributes['version'] AS version, log_attributes['request.pathname'] AS function_path, log_attributes['response.status_code'] AS status, log_attributes['execution_id'] AS execution_id FROM logs WHERE source IN ('function_edge_logs','function_logs') AND timestamp >= toDateTime64('${START}', 3) ORDER BY timestamp DESC LIMIT 200"
-          curl --silent --show-error --fail-with-body --get \
+          HTTP_STATUS="$(curl --silent --show-error --get \
             "https://api.supabase.com/v1/projects/${PROJECT_REF}/analytics/endpoints/logs" \
             --header "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
             --data-urlencode "sql=${SQL}" \
             --data-urlencode "iso_timestamp_start=${START}" \
             --data-urlencode "iso_timestamp_end=${END}" \
-            --output logs.json
-          node -e "const fs=require('fs');const x=JSON.parse(fs.readFileSync('logs.json','utf8'));const rows=x.result||[];for(const r of rows){console.log(JSON.stringify({timestamp:r.timestamp,source:r.source,event_message:r.event_message,function_id:r.function_id,version:r.version,function_path:r.function_path,status:r.status,execution_id:r.execution_id}));}console.log('TOTAL_ROWS='+rows.length);"
+            --output logs.json --write-out '%{http_code}')"
+          echo "SUPABASE_LOGS_HTTP_STATUS=${HTTP_STATUS}"
+          node -e "const fs=require('fs');const raw=fs.readFileSync('logs.json','utf8');let x;try{x=JSON.parse(raw)}catch{console.log('NON_JSON_RESPONSE='+raw.slice(0,1200));process.exit(0)}if(Number(process.argv[1])>=400){console.log('API_ERROR='+JSON.stringify(x).slice(0,1800));process.exit(0)}const rows=x.result||[];for(const r of rows){console.log(JSON.stringify({timestamp:r.timestamp,source:r.source,event_message:r.event_message,function_id:r.function_id,version:r.version,function_path:r.function_path,status:r.status,execution_id:r.execution_id}));}console.log('TOTAL_ROWS='+rows.length);" "${HTTP_STATUS}"
