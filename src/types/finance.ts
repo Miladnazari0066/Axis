@@ -81,7 +81,8 @@ export type NavTab =
   | 'installments'
   | 'savings'
   | 'focus'
-  | 'settings';
+  | 'settings'
+  | 'profile';
 
 export interface AppData {
   version: number;
