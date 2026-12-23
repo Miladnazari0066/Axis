@@ -1,4 +1,7 @@
-export const DEFAULT_ALLOWED_ORIGINS = ['https://miladnazari0066.github.io'] as const;
+export const DEFAULT_ALLOWED_ORIGINS = [
+  'https://miladnazari0066.github.io',
+  'https://axis-supabase-preview.onrender.com',
+] as const;
 
 export function parseAllowedOrigins(rawValue: string | undefined): string[] {
   if (!rawValue || !rawValue.trim()) {
@@ -8,7 +11,7 @@ export function parseAllowedOrigins(rawValue: string | undefined): string[] {
     .split(',')
     .map((entry) => entry.trim().replace(/\/+$/, ''))
     .filter((entry) => entry.length > 0 && entry !== '*');
-  return origins.length > 0 ? origins : [...DEFAULT_ALLOWED_ORIGINS];
+  return Array.from(new Set([...DEFAULT_ALLOWED_ORIGINS, ...origins]));
 }
 
 export function buildCorsHeaders(
