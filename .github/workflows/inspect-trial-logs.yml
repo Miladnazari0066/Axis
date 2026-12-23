@@ -22,7 +22,7 @@ jobs:
           set -euo pipefail
           START="$(date -u -d '6 hours ago' +'%Y-%m-%dT%H:%M:%SZ')"
           END="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-          SQL="SELECT timestamp, source, event_message, log_attributes FROM logs WHERE source IN ('function_edge_logs','function_logs','edge_logs') ORDER BY timestamp DESC LIMIT 300"
+          SQL="SELECT timestamp, source, event_message, log_attributes FROM logs WHERE log_attributes['execution_id'] = '5d3965b4-e7ed-4646-8c12-316357157be7' ORDER BY timestamp ASC LIMIT 100"
           HTTP_STATUS="$(curl --silent --show-error --get \
             "https://api.supabase.com/v1/projects/${PROJECT_REF}/analytics/endpoints/logs" \
             --header "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
