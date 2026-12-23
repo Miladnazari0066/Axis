@@ -19,6 +19,10 @@ const paymentConsistencySql = fs.readFileSync(
   path.resolve(process.cwd(), 'supabase/migrations/0004_payment_subscription_consistency.sql'),
   'utf8'
 );
+const replacementSql = fs.readFileSync(
+  path.resolve(process.cwd(), 'supabase/migrations/0008_replace_subscription_on_approved_purchase.sql'),
+  'utf8'
+);
 
 describe('Supabase SQL migration static integrity checks', () => {
   it('creates all 8 tables in strict Foreign Key dependency order', () => {
@@ -141,6 +145,14 @@ describe('Payment-to-subscription consistency migration checks', () => {
   });
 });
 
+
+describe('Approved purchase replacement migration checks', () => {
+  it('replaces an active subscription only after payment approval in the same transaction', () => {
+    assert.match(replacementSql, /IF p_payment_request_id IS NOT NULL THEN[\\s\\S]*?SET status = 'approved'[\\s\\S]*?reviewed_at = v_now/);
+    assert.match(replacementSql, /IF p_mode = 'replace' AND FOUND THEN[\\s\\S]*?SET status = 'revoked'[\\s\\S]*?v_start := v_now/);
+    assert.match(replacementSql, /'revoked',[\\s\\S]*?'اشتراک قبلی پس از تأیید پرداخت/);
+  });
+});
 
 describe('Private payment receipt storage migration checks', () => {
   const receiptStorageSql = fs.readFileSync(
