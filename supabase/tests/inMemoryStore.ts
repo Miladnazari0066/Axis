@@ -306,7 +306,7 @@ export class InMemorySubscriptionStore implements SubscriptionBackendStore {
     targetTelegramUserId: number;
     planCode: string;
     durationDays: number | null;
-    mode: 'activate' | 'extend';
+    mode: 'activate' | 'extend' | 'replace';
     paymentRequestId: number | null;
     paymentReference: string | null;
     note: string | null;
@@ -393,7 +393,39 @@ export class InMemorySubscriptionStore implements SubscriptionBackendStore {
     let eventType: string;
     let dedupKey: string;
 
-    if (input.mode === 'extend' && activeSub) {
+    if (input.mode === 'replace' && activeSub) {
+      activeSub.status = 'revoked';
+      this.insertHistoryDedup({
+        telegram_user_id: input.targetTelegramUserId,
+        dedup_key: `revoked:replaced:${activeSub.id}:${nowMs}`,
+        event_type: 'revoked',
+        plan_code: activeSub.plan_code,
+        subscription_type: activeSub.subscription_type,
+        start_at: activeSub.start_at,
+        expires_at: activeSub.expires_at,
+        payment_reference: activeSub.payment_reference,
+        note: 'اشتراک قبلی پس از تأیید پرداخت و جایگزینی با طرح جدید لغو شد',
+        created_at: nowIso,
+      });
+      startIso = nowIso;
+      expiresIso = new Date(nowMs + days * DAY_MS).toISOString();
+      subId = this.nextSubId++;
+      this.subscriptions.push({
+        id: subId,
+        telegram_user_id: input.targetTelegramUserId,
+        plan_code: plan.code,
+        subscription_type: subType,
+        trial_lock: trialLock,
+        status: 'active',
+        start_at: startIso,
+        expires_at: expiresIso,
+        payment_reference: input.paymentReference ?? paymentRow?.tracking_number ?? null,
+        payment_request_id: input.paymentRequestId,
+        granted_by_admin_id: input.adminTelegramId,
+      });
+      eventType = subType === 'trial' ? 'trial_activated' : 'activated';
+      dedupKey = `${eventType}:${subId}`;
+    } else if (input.mode === 'extend' && activeSub) {
       subId = activeSub.id;
       startIso = activeSub.start_at;
       expiresIso = new Date(Date.parse(activeSub.expires_at) + days * DAY_MS).toISOString();
