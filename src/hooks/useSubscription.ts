@@ -22,6 +22,7 @@ export interface UseSubscriptionState {
   error: SupabaseSubscriptionError | null;
   refresh: () => Promise<SubscriptionContextResponse | null>;
   startTrial: () => Promise<SubscriptionContextResponse | null>;
+  startTrialDetailed: () => Promise<{ context: SubscriptionContextResponse | null; error: SupabaseSubscriptionError | null }>;
   checkAccess: (action?: string) => Promise<VerifyAccessResponse | null>;
 }
 
@@ -64,7 +65,7 @@ export function useSubscription(autoFetch = false): UseSubscriptionState {
     }
   }, []);
 
-  const startTrial = useCallback(async (): Promise<SubscriptionContextResponse | null> => {
+  const startTrialDetailed = useCallback(async (): Promise<{ context: SubscriptionContextResponse | null; error: SupabaseSubscriptionError | null }> => {
     setLoading(true);
     setError(null);
     try {
@@ -72,18 +73,23 @@ export function useSubscription(autoFetch = false): UseSubscriptionState {
       setMode('live');
       setConfigStatus(getSupabaseConfigStatus());
       setContext(updated);
-      return updated;
+      return { context: updated, error: null };
     } catch (err) {
       const normalized =
         err instanceof SupabaseSubscriptionError
           ? err
           : new SupabaseSubscriptionError('UNKNOWN_ERROR', 'خطا در فعال‌سازی دوره آزمایشی.');
       setError(normalized);
-      return null;
+      return { context: null, error: normalized };
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const startTrial = useCallback(async (): Promise<SubscriptionContextResponse | null> => {
+    const result = await startTrialDetailed();
+    return result.context;
+  }, [startTrialDetailed]);
 
   const checkAccess = useCallback(
     async (action = 'general_access'): Promise<VerifyAccessResponse | null> => {
@@ -121,6 +127,7 @@ export function useSubscription(autoFetch = false): UseSubscriptionState {
     error,
     refresh,
     startTrial,
+    startTrialDetailed,
     checkAccess,
   };
 }
