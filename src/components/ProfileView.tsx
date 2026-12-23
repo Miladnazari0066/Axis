@@ -57,7 +57,7 @@ export function ProfileView() {
     [subscription.context?.plans]
   );
   const chosenPlan = paidPlans.find(plan => plan.code === selectedPlan) ?? paidPlans.find(plan => plan.code === 'sub_365d') ?? paidPlans[0];
-  const remainingMs = current?.authorized && current.subscriptionType === 'paid' && expiration !== null
+  const remainingMs = current?.authorized && expiration !== null
     ? Math.max(0, expiration - now)
     : 0;
   const remainingText = remainingMs > 0 ? formatRemaining(expiration!, now) : '';
