@@ -71,7 +71,7 @@ export interface SubscriptionBackendStore {
     targetTelegramUserId: number;
     planCode: string;
     durationDays: number | null;
-    mode: 'activate' | 'extend';
+    mode: 'activate' | 'extend' | 'replace';
     paymentRequestId: number | null;
     paymentReference: string | null;
     note: string | null;
