@@ -1,0 +1,1 @@
+Safe follow-up read-only log query after ingestion delay. No secrets or user data.
