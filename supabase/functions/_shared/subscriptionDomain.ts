@@ -238,7 +238,7 @@ export interface ValidatedAdminActivationInput {
   targetTelegramUserId: number;
   planCode: string;
   durationDays: number | null;
-  mode: 'activate' | 'extend';
+  mode: 'activate' | 'extend' | 'replace';
   paymentRequestId: number | null;
   paymentReference: string | null;
   note: string | null;
@@ -276,8 +276,8 @@ export function validateAdminActivationInput(
   }
 
   const modeRaw = body.mode === undefined ? 'activate' : body.mode;
-  if (modeRaw !== 'activate' && modeRaw !== 'extend') {
-    return { ok: false, message: 'حالت فعال‌سازی باید activate یا extend باشد.' };
+  if (modeRaw !== 'activate' && modeRaw !== 'extend' && modeRaw !== 'replace') {
+    return { ok: false, message: 'حالت فعال‌سازی نامعتبر است.' };
   }
 
   let paymentRequestId: number | null = null;
@@ -292,10 +292,10 @@ export function validateAdminActivationInput(
     paymentRequestId = body.paymentRequestId;
   }
 
-  if (paymentRequestId !== null && (modeRaw !== 'activate' || durationDays !== null)) {
+  if (paymentRequestId !== null && ((modeRaw !== 'activate' && modeRaw !== 'replace') || durationDays !== null)) {
     return {
       ok: false,
-      message: 'برای تأیید درخواست پرداخت، حالت باید activate باشد و مدت اشتراک باید از پلن ثبت‌شده خوانده شود.',
+      message: 'برای تأیید درخواست پرداخت، حالت باید activate یا replace باشد و مدت اشتراک باید از پلن ثبت‌شده خوانده شود.',
     };
   }
 
