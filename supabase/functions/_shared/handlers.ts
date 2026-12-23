@@ -382,7 +382,9 @@ export async function handleActivateTrial(
     return errorResponse('METHOD_NOT_ALLOWED', 'فقط درخواست POST مجاز است.', 405, corsHeaders);
   }
 
+  let stage = 'آماده‌سازی درخواست';
   try {
+    stage = 'پیکربندی سرور';
     const store = collectMissingConfig(deps, ['TELEGRAM_BOT_TOKEN']);
     const { TELEGRAM_BOT_TOKEN: botToken } = readRequiredSecrets(deps.env, ['TELEGRAM_BOT_TOKEN']);
     const maxInitDataAgeSec = readPositiveIntConfig(
@@ -391,6 +393,7 @@ export async function handleActivateTrial(
       SAFE_DEV_DEFAULTS.MAX_INIT_DATA_AGE_SECONDS
     );
 
+    stage = 'محدودیت تعداد درخواست‌ها';
     const ipBucket = await hashRateLimitIdentifier('activate_trial_ip', extractClientIp(req));
     const ipLimit = await store.consumeRateLimit(ipBucket, 15, 300);
     if (!ipLimit.allowed) {
@@ -403,12 +406,14 @@ export async function handleActivateTrial(
       );
     }
 
+    stage = 'اعتبارسنجی اطلاعات تلگرام';
     const nowMs = getCurrentMs(deps);
     const verified = await verifyTelegramInitData(extractRawInitDataFromRequest(req), botToken, {
       nowMs,
       maxAgeSeconds: maxInitDataAgeSec,
     });
 
+    stage = 'محدودیت درخواست کاربر';
     const userBucket = await hashRateLimitIdentifier(
       'activate_trial_user',
       String(verified.user.id)
@@ -424,6 +429,7 @@ export async function handleActivateTrial(
       );
     }
 
+    stage = 'ثبت دوره آزمایشی در دیتابیس';
     const activation = await store.activateTrialAtomic({
       telegramUserId: verified.user.id,
       username: verified.user.username,
@@ -435,7 +441,9 @@ export async function handleActivateTrial(
       return errorResponse(mapped.code, mapped.message, mapped.status, corsHeaders);
     }
 
+    stage = 'خواندن وضعیت اشتراک پس از فعال‌سازی';
     const contextData = await store.getUserContextData(verified.user.id);
+    stage = 'ساخت پاسخ نهایی';
     const payload = deriveSubscriptionContextPayload({
       user: contextData.user,
       subscriptions: contextData.subscriptions,
@@ -446,7 +454,28 @@ export async function handleActivateTrial(
 
     return jsonResponse({ ok: true, data: payload }, 200, corsHeaders);
   } catch (err) {
-    return handleCaughtError(err, corsHeaders, deps, 'activate-trial');
+    if (err instanceof MissingConfigError || err instanceof TelegramAuthError) {
+      return handleCaughtError(err, corsHeaders, deps, 'activate-trial');
+    }
+    const errorName = err instanceof Error ? err.name : 'UnknownError';
+    const rawMessage = err instanceof Error ? err.message : String(err);
+    const safeMessage = rawMessage
+      .replace(/Bearer\\s+[^\\s]+/gi, 'Bearer [REDACTED]')
+      .replace(/sb_(?:secret|publishable)_[A-Za-z0-9_-]+/g, '[REDACTED_SUPABASE_KEY]')
+      .replace(/bot\\d+:[A-Za-z0-9_-]+/g, '[REDACTED_TELEGRAM_TOKEN]')
+      .slice(0, 500);
+    emitServerSecurityLog(deps, 'trial_activation_stage_failed', {
+      endpoint: 'activate-trial',
+      stage,
+      errorName,
+      errorMessage: safeMessage,
+    });
+    return errorResponse(
+      'TRIAL_STAGE_FAILED',
+      `خطای سرور در مرحله «${stage}» رخ داد. لطفاً همین متن را برای پشتیبانی ارسال کنید.`,
+      500,
+      corsHeaders
+    );
   }
 }
 
