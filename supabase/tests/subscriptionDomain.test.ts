@@ -268,6 +268,15 @@ describe('PostgreSQL RPC error mapping & admin input validation', () => {
       }).ok,
       true
     );
+
+    const replacePayment = validateAdminActivationInput({
+      targetTelegramUserId: 123,
+      planCode: 'sub_365d',
+      paymentRequestId: 46,
+      mode: 'replace',
+    });
+    assert.equal(replacePayment.ok, true);
+    if (replacePayment.ok) assert.equal(replacePayment.value.mode, 'replace');
   });
 });
 
