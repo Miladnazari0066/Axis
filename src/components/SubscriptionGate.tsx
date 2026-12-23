@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AlertCircle, CheckCircle2, LockKeyhole, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useSubscription } from '../hooks/useSubscription';
 import { getTelegramInitData } from '../utils/telegram';
@@ -54,6 +54,31 @@ export function SubscriptionGate({ children }: Props) {
       return;
     }
     void check();
+  }, [check]);
+
+  // Revalidate access periodically and whenever the Mini App becomes active again.
+  const lastAutomaticCheckAt = useRef(0);
+  useEffect(() => {
+    if (!getTelegramInitData()) return;
+
+    lastAutomaticCheckAt.current = Date.now();
+    const runAutomaticCheck = () => {
+      if (document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastAutomaticCheckAt.current < 10_000) return;
+      lastAutomaticCheckAt.current = now;
+      void check();
+    };
+
+    const intervalId = window.setInterval(runAutomaticCheck, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', runAutomaticCheck);
+    window.addEventListener('focus', runAutomaticCheck);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', runAutomaticCheck);
+      window.removeEventListener('focus', runAutomaticCheck);
+    };
   }, [check]);
 
   const handleTrial = async () => {
