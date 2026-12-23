@@ -405,7 +405,7 @@ export async function adminApprovePaymentRequest(
     body: {
       targetTelegramUserId: payment.telegramUserId,
       planCode: payment.planCode,
-      mode: 'activate',
+      mode: 'replace',
       paymentRequestId: payment.id,
       note: 'تأیید پرداخت از پنل مدیریت AXIS',
     },
