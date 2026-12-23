@@ -1,0 +1,33 @@
+name: Inspect AXIS trial activation logs
+
+on:
+  push:
+    branches:
+      - supabase-migration
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    if: contains(github.event.head_commit.message, '[inspect-trial-logs]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Query recent Supabase Edge Function logs safely
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: vjktshaoslpzsyflnhpw
+        run: |
+          set -euo pipefail
+          START="$(date -u -d '60 minutes ago' +'%Y-%m-%dT%H:%M:%SZ')"
+          END="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+          SQL="SELECT timestamp, source, event_message, log_attributes['function_id'] AS function_id, log_attributes['version'] AS version, log_attributes['request.pathname'] AS function_path, log_attributes['response.status_code'] AS status, log_attributes['execution_id'] AS execution_id FROM logs WHERE source IN ('function_edge_logs','function_logs') AND timestamp >= toDateTime64('${START}', 3) ORDER BY timestamp DESC LIMIT 200"
+          curl --silent --show-error --fail-with-body --get \
+            "https://api.supabase.com/v1/projects/${PROJECT_REF}/analytics/endpoints/logs" \
+            --header "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            --data-urlencode "sql=${SQL}" \
+            --data-urlencode "iso_timestamp_start=${START}" \
+            --data-urlencode "iso_timestamp_end=${END}" \
+            --output logs.json
+          node -e "const fs=require('fs');const x=JSON.parse(fs.readFileSync('logs.json','utf8'));const rows=x.result||[];for(const r of rows){console.log(JSON.stringify({timestamp:r.timestamp,source:r.source,event_message:r.event_message,function_id:r.function_id,version:r.version,function_path:r.function_path,status:r.status,execution_id:r.execution_id}));}console.log('TOTAL_ROWS='+rows.length);"
