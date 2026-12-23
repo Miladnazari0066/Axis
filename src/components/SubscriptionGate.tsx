@@ -27,24 +27,29 @@ export function SubscriptionGate({ children }: Props) {
   const [adminBusy, setAdminBusy] = useState(false);
   const [adminMessage, setAdminMessage] = useState('');
   const [paymentQueue, setPaymentQueue] = useState<AdminPaymentRequest[]>([]);
-  const check = useCallback(async () => {
-    setChecking(true);
-    setMessage('');
-    setAuthorized(false);
+  const check = useCallback(async (background = false) => {
+    if (!background) {
+      setChecking(true);
+      setMessage('');
+    }
     const context = await subscription.refresh();
     if (!context) {
-      setMessage(subscription.error?.message ?? 'امکان دریافت وضعیت اشتراک وجود ندارد.');
-      setChecking(false);
+      if (!background) {
+        setMessage(subscription.error?.message ?? 'امکان دریافت وضعیت اشتراک وجود ندارد.');
+        setChecking(false);
+      }
       return;
     }
     const access = await subscription.checkAccess('general_access');
     if (!access) {
-      setMessage('اعتبار اشتراک از سرور تأیید نشد. لطفاً دوباره تلاش کنید.');
-      setChecking(false);
+      if (!background) {
+        setMessage('اعتبار اشتراک از سرور تأیید نشد. لطفاً دوباره تلاش کنید.');
+        setChecking(false);
+      }
       return;
     }
     setAuthorized(access.authorized);
-    setChecking(false);
+    if (!background) setChecking(false);
   }, [subscription.refresh, subscription.checkAccess]);
 
   useEffect(() => {
@@ -67,7 +72,7 @@ export function SubscriptionGate({ children }: Props) {
       const now = Date.now();
       if (now - lastAutomaticCheckAt.current < 10_000) return;
       lastAutomaticCheckAt.current = now;
-      void check();
+      void check(true);
     };
 
     const intervalId = window.setInterval(runAutomaticCheck, 5 * 60 * 1000);
