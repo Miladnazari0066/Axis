@@ -139,6 +139,7 @@ function handleCaughtError(
     .replace(/sb_(?:secret|publishable)_[A-Za-z0-9_-]+/g, '[REDACTED_SUPABASE_KEY]')
     .replace(/bot\\d+:[A-Za-z0-9_-]+/g, '[REDACTED_TELEGRAM_TOKEN]')
     .slice(0, 500);
+  // Log only bounded, redacted error details; never log request bodies or credentials.
   emitServerSecurityLog(deps, 'backend_unhandled_error', {
     endpoint,
     errorName,
