@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Clock3, Crown, History, ShieldCheck, ShoppingBag } from 'lucide-react';
 import { useSubscription } from '../hooks/useSubscription';
-import { createPaymentRequest } from '../utils/subscriptionClient';
+import { adminApprovePaymentRequest, adminRejectPaymentRequest, createPaymentRequest, fetchAdminPaymentRequests, type AdminPaymentRequest } from '../utils/subscriptionClient';
 
 function formatRemaining(expiration: number, now: number): string {
   const seconds = Math.max(0, Math.floor((expiration - now) / 1000));
@@ -30,6 +30,10 @@ export function ProfileView() {
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [paymentBusy, setPaymentBusy] = useState(false);
   const [paymentMessage, setPaymentMessage] = useState('');
+  const [adminRequests, setAdminRequests] = useState<AdminPaymentRequest[]>([]);
+  const [adminBusy, setAdminBusy] = useState(false);
+  const [adminMessage, setAdminMessage] = useState('');
+  const [adminActionUsed, setAdminActionUsed] = useState(false);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
@@ -113,6 +117,56 @@ export function ProfileView() {
       setPaymentMessage(error instanceof Error ? error.message : 'ثبت درخواست پرداخت ناموفق بود.');
     } finally {
       setPaymentBusy(false);
+    }
+  };
+
+  const isAdmin = user?.telegramUserId === 1908059633;
+
+  const loadAdminRequests = async () => {
+    setAdminBusy(true);
+    setAdminMessage('در حال دریافت درخواست‌های در انتظار...');
+    try {
+      const items = await fetchAdminPaymentRequests();
+      setAdminRequests(items);
+      setAdminMessage(items.length ? `${items.length} درخواست در انتظار بررسی پیدا شد.` : 'درخواست پرداختِ در انتظار بررسی وجود ندارد.');
+    } catch (error) {
+      setAdminMessage(error instanceof Error ? error.message : 'دریافت درخواست‌ها ناموفق بود.');
+    } finally {
+      setAdminBusy(false);
+    }
+  };
+
+  const approveAdminRequest = async (payment: AdminPaymentRequest) => {
+    const confirmed = window.confirm(`تأیید پرداخت شماره ${payment.id} برای کاربر ${payment.telegramUserId}؟ اشتراک قبلی او در صورت وجود جایگزین می‌شود.`);
+    if (!confirmed) return;
+    setAdminBusy(true);
+    setAdminMessage('در حال تأیید امن پرداخت...');
+    try {
+      await adminApprovePaymentRequest(payment);
+      setAdminRequests(items => items.filter(item => item.id !== payment.id));
+      setAdminActionUsed(true);
+      setAdminMessage('پرداخت تأیید و اشتراک جدید فعال شد. برای اقدام مدیریتی بعدی، مینی‌اپ را ببندید و دوباره از تلگرام باز کنید تا احراز هویت تازه دریافت شود.');
+    } catch (error) {
+      setAdminMessage(error instanceof Error ? error.message : 'تأیید پرداخت ناموفق بود.');
+    } finally {
+      setAdminBusy(false);
+    }
+  };
+
+  const rejectAdminRequest = async (payment: AdminPaymentRequest) => {
+    const confirmed = window.confirm(`درخواست پرداخت شماره ${payment.id} رد شود؟`);
+    if (!confirmed) return;
+    setAdminBusy(true);
+    setAdminMessage('در حال رد درخواست...');
+    try {
+      await adminRejectPaymentRequest(payment.id, 'رد توسط مدیر AXIS');
+      setAdminRequests(items => items.filter(item => item.id !== payment.id));
+      setAdminActionUsed(true);
+      setAdminMessage('درخواست رد شد. برای اقدام مدیریتی بعدی، مینی‌اپ را ببندید و دوباره از تلگرام باز کنید.');
+    } catch (error) {
+      setAdminMessage(error instanceof Error ? error.message : 'رد درخواست ناموفق بود.');
+    } finally {
+      setAdminBusy(false);
     }
   };
 
@@ -202,6 +256,33 @@ export function ProfileView() {
         </> : <p className="text-sm text-slate-500">در حال حاضر طرح قابل خریدی از سرور دریافت نشد.</p>}
         {paymentMessage && <p role="status" aria-live="polite" className="text-xs leading-6 text-slate-600 dark:text-slate-300">{paymentMessage}</p>}
       </section>
+
+      {isAdmin && <section className="clay-card p-5 space-y-4 border-2 border-violet-400/40">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="font-extrabold text-slate-900 dark:text-white">پنل مدیریت پرداخت‌ها</h2>
+            <p className="text-xs text-slate-500 mt-1">فقط درخواست‌های در انتظار بررسی نمایش داده می‌شوند.</p>
+          </div>
+          <button type="button" onClick={() => void loadAdminRequests()} disabled={adminBusy || adminActionUsed} className="clay-btn-violet rounded-xl px-3 py-2 text-xs font-bold disabled:opacity-50">
+            {adminBusy ? 'لطفاً صبر کنید...' : 'دریافت درخواست‌ها'}
+          </button>
+        </div>
+        {adminRequests.map(payment => <article key={payment.id} className="clay-row rounded-xl p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <strong>درخواست #{payment.id}</strong>
+            <strong className="text-violet-700 dark:text-violet-300">{formatPrice(payment.amountToman)}</strong>
+          </div>
+          <p className="text-xs text-slate-500">شناسه تلگرام: {payment.telegramUserId}</p>
+          <p className="text-xs text-slate-500">طرح: {payment.planCode} · پیگیری: {payment.trackingNumber}</p>
+          <p className="text-xs text-slate-500">ثبت: {formatDate(payment.createdAt)}</p>
+          {payment.receiptUrl && <a href={payment.receiptUrl} target="_blank" rel="noreferrer" className="inline-block text-xs font-bold text-sky-600 underline">مشاهده رسید پرداخت</a>}
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" onClick={() => void approveAdminRequest(payment)} disabled={adminBusy || adminActionUsed} className="rounded-xl py-2.5 text-xs font-bold bg-emerald-600 text-white disabled:opacity-50">تأیید و فعال‌سازی</button>
+            <button type="button" onClick={() => void rejectAdminRequest(payment)} disabled={adminBusy || adminActionUsed} className="rounded-xl py-2.5 text-xs font-bold bg-rose-600 text-white disabled:opacity-50">رد درخواست</button>
+          </div>
+        </article>)}
+        {adminMessage && <p role="status" aria-live="polite" className="text-xs leading-6 text-slate-600 dark:text-slate-300">{adminMessage}</p>}
+      </section>}
 
       <section className="clay-card p-5 space-y-3">
         <div className="flex items-center gap-2">
