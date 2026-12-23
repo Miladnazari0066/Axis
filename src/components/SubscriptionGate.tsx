@@ -62,7 +62,9 @@ export function SubscriptionGate({ children }: Props) {
     setMessage('');
     const context = await subscription.startTrial();
     if (!context) {
-      setMessage(subscription.error?.message ?? 'فعال‌سازی دوره آزمایشی انجام نشد.');
+      setMessage(subscription.error
+        ? `فعال‌سازی انجام نشد [${subscription.error.code}]: ${subscription.error.message}`
+        : 'فعال‌سازی دوره آزمایشی انجام نشد.');
       setActionLoading(false);
       return;
     }
@@ -162,15 +164,26 @@ export function SubscriptionGate({ children }: Props) {
 
       <div className="space-y-3">
         <h2 className="font-extrabold text-slate-900 dark:text-white">طرح‌های اشتراک</h2>
-        {subscription.context?.plans.filter(p => !p.isTrial).map(plan => (
-          <div key={plan.code} className="clay-row p-4 flex items-center justify-between gap-3">
-            <div>
-              <div className="font-bold text-sm text-slate-900 dark:text-white">{plan.name}</div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">{plan.durationDays} روز</div>
-            </div>
-            <div className="text-sm font-extrabold text-violet-700 dark:text-violet-300">{formatPrice(plan.priceToman)}</div>
-          </div>
-        ))}
+        <p className="text-xs text-slate-500 dark:text-slate-400">برای انتخاب، روی طرح موردنظر بزنید.</p>
+        {subscription.context?.plans.filter(p => !p.isTrial).map(plan => {
+          const isSelected = selectedPlan === plan.code || (!selectedPlan && plan.code === paidPlans[0]?.code);
+          return (
+            <button key={plan.code} type="button" aria-pressed={isSelected}
+              onClick={() => setSelectedPlan(plan.code)}
+              className={`w-full clay-row p-4 flex items-center justify-between gap-3 text-right rounded-2xl border-2 transition-colors ${isSelected ? 'border-violet-500 bg-violet-50/60 dark:bg-violet-950/30' : 'border-transparent'}`}>
+              <div className="flex items-center gap-3">
+                <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${isSelected ? 'border-violet-600' : 'border-slate-400'}`}>
+                  {isSelected && <span className="w-2.5 h-2.5 rounded-full bg-violet-600" />}
+                </span>
+                <div>
+                  <div className="font-bold text-sm text-slate-900 dark:text-white">{plan.name}</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">{plan.durationDays} روز</div>
+                </div>
+              </div>
+              <div className="text-sm font-extrabold text-violet-700 dark:text-violet-300">{formatPrice(plan.priceToman)}</div>
+            </button>
+          );
+        })}
       </div>
 
       {paidPlans.length > 0 && <section className="space-y-3">
