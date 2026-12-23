@@ -121,14 +121,21 @@ export function createSupabaseSubscriptionStore(
           .limit(25),
       ]);
 
-      if (
-        userResult.error ||
-        !userResult.data ||
-        subsResult.error ||
-        plansResult.error ||
-        historyResult.error
-      ) {
-        throw new Error('Failed to load subscription context');
+      const queryFailures = [
+        ['users', userResult.error],
+        ['subscriptions', subsResult.error],
+        ['subscription_plans', plansResult.error],
+        ['subscription_history', historyResult.error],
+      ] as const;
+      const failedQuery = queryFailures.find(([, error]) => error);
+      if (failedQuery) {
+        const [table, error] = failedQuery;
+        throw new Error(
+          `Failed to load subscription context (${table}): ${error?.code ?? 'UNKNOWN'} ${error?.message ?? 'unknown database error'}`
+        );
+      }
+      if (!userResult.data) {
+        throw new Error('Failed to load subscription context (users): no matching user row');
       }
 
       return {
