@@ -1,0 +1,1 @@
+Read-only diagnostic trigger after ClickHouse timestamp filter correction.
