@@ -468,3 +468,106 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(139, 92, 246, 0.45);
 }
+
+
+/* AXIS PREMIUM VISUAL SYSTEM — v1 */
+:root {
+  --axis-accent: #ff9a4d;
+  --axis-accent-strong: #ff7a36;
+  --axis-ink: #111827;
+  --axis-night: #0b1018;
+  --axis-panel: #141d29;
+  --axis-line: rgba(148, 163, 184, .16);
+}
+body {
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(255, 145, 77, .075), transparent 34rem),
+    radial-gradient(ellipse at 4% 28%, rgba(70, 105, 145, .07), transparent 30rem),
+    #f4f5f7;
+  color: #202936;
+}
+.dark body {
+  background:
+    radial-gradient(ellipse at 88% 0%, rgba(255, 139, 66, .12), transparent 34rem),
+    radial-gradient(ellipse at 8% 34%, rgba(67, 101, 140, .10), transparent 32rem),
+    var(--axis-night);
+  color: #edf2f7;
+}
+.clay-card, .clay-row {
+  border-radius: 22px;
+  border: 1px solid rgba(255,255,255,.72);
+  background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(247,248,250,.92));
+  box-shadow: 0 12px 32px rgba(24, 35, 50, .065), inset 0 1px 0 rgba(255,255,255,.9);
+  backdrop-filter: blur(18px);
+}
+.dark .clay-card, .dark .clay-row {
+  border: 1px solid var(--axis-line);
+  background: linear-gradient(145deg, rgba(24,34,47,.94), rgba(15,23,34,.96));
+  box-shadow: 0 18px 42px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.035);
+  backdrop-filter: blur(18px);
+}
+.clay-hero-violet {
+  isolation: isolate;
+  border: 1px solid rgba(255, 174, 116, .28);
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 12% 90%, rgba(255,145,77,.26), transparent 34%),
+    radial-gradient(circle at 88% 4%, rgba(255,255,255,.12), transparent 28%),
+    linear-gradient(132deg, #263243 0%, #151f2c 54%, #101722 100%);
+  box-shadow: 0 24px 54px rgba(13,20,30,.24), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.dark .clay-hero-violet {
+  background:
+    radial-gradient(circle at 12% 90%, rgba(255,145,77,.32), transparent 36%),
+    radial-gradient(circle at 88% 4%, rgba(255,255,255,.10), transparent 28%),
+    linear-gradient(132deg, #263243 0%, #151f2c 54%, #101722 100%);
+  box-shadow: 0 24px 54px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.clay-btn-violet, .clay-btn-emerald, .clay-btn-rose {
+  color: #1b2028;
+  background: linear-gradient(135deg, #ffc18f, #ff914d 58%, #f47736);
+  box-shadow: 0 8px 22px rgba(244,119,54,.24), inset 0 1px 0 rgba(255,255,255,.48);
+}
+.clay-btn-violet:hover:not(:disabled), .clay-btn-emerald:hover:not(:disabled), .clay-btn-rose:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 12px 28px rgba(244,119,54,.32), inset 0 1px 0 rgba(255,255,255,.55);
+}
+.clay-btn-white {
+  color: #1d2732;
+  background: linear-gradient(135deg, #fff, #f3e8df);
+  box-shadow: 0 8px 22px rgba(10,16,24,.16), inset 0 1px 0 #fff;
+}
+.clay-inset, .dark .clay-inset {
+  background: rgba(113,128,150,.10);
+  border: 1px solid rgba(148,163,184,.12);
+  box-shadow: inset 0 2px 6px rgba(10,20,30,.08);
+}
+.clay-tile-peach, .clay-tile-mint, .clay-tile-butter, .clay-tile-rose, .clay-tile-lavender, .clay-tile-sky,
+.dark .clay-tile-peach, .dark .clay-tile-mint, .dark .clay-tile-butter, .dark .clay-tile-rose, .dark .clay-tile-lavender, .dark .clay-tile-sky {
+  background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.025));
+  border: 1px solid rgba(148,163,184,.16);
+  box-shadow: 0 10px 24px rgba(10,18,28,.08), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.dark .text-violet-300, .dark .text-violet-400, .dark .text-emerald-400, .dark .text-rose-400, .dark .text-amber-400 {
+  color: #ffad73;
+}
+.text-violet-600, .text-emerald-600, .text-rose-600, .text-amber-600 {
+  color: #c96b32;
+}
+.dark .text-slate-500, .dark .text-slate-400 { color: #9aa8b8; }
+.dark .text-slate-900 { color: #f2f5f8; }
+.dark .border-white\/20 { border-color: rgba(255,255,255,.14); }
+button.clay-row:not(:disabled):hover, .dark button.clay-row:not(:disabled):hover {
+  box-shadow: 0 14px 30px rgba(10,18,28,.14), inset 0 1px 0 rgba(255,255,255,.08);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .clay-card, .clay-row, [class*="clay-tile-"] {
+    transition: transform 260ms cubic-bezier(.2,.8,.2,1), box-shadow 260ms ease, border-color 260ms ease, background 260ms ease;
+  }
+  .clay-card:hover, .clay-row:hover, [class*="clay-tile-"]:hover {
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
