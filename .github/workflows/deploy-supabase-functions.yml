@@ -38,22 +38,28 @@ jobs:
             exit 1
           fi
 
-      - name: Deploy all ten Edge Functions
+      - name: Deploy selected Edge Functions
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           set -euo pipefail
-          for function in \
-            verify-telegram-auth \
-            subscription-status \
-            activate-trial \
-            verify-access \
-            admin-activate-subscription \
-            expire-subscriptions \
-            create-payment-request \
-            admin-reject-payment-request \
-            admin-list-payment-requests \
-            cleanup-expired-payment-receipts
+          if [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" == *"[deploy-cleanup-only]"* ]]; then
+            functions=(cleanup-expired-payment-receipts)
+          else
+            functions=(
+              verify-telegram-auth
+              subscription-status
+              activate-trial
+              verify-access
+              admin-activate-subscription
+              expire-subscriptions
+              create-payment-request
+              admin-reject-payment-request
+              admin-list-payment-requests
+              cleanup-expired-payment-receipts
+            )
+          fi
+          for function in "${functions[@]}"
           do
             echo "Deploying $function..."
             supabase functions deploy "$function" --project-ref vjktshaoslpzsyflnhpw --yes
