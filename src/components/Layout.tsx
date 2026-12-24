@@ -64,18 +64,18 @@ export function Layout({
   const todayLabel = formatJalaliDate(getTodayIso());
 
   return (
-    <div className="min-h-screen bg-[#EFF1FA] dark:bg-[#13172B] text-slate-800 dark:text-slate-100 transition-colors duration-200 flex relative overflow-x-hidden">
+    <div className="axis-shell min-h-screen text-slate-800 dark:text-slate-100 transition-colors duration-200 flex relative overflow-x-hidden">
       {/* Subtle 3D Clay Spheres Backdrop matching reference Claymorphism style */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden z-0">
+      <div aria-hidden="true" className="axis-atmosphere pointer-events-none fixed inset-0 overflow-hidden z-0">
         <div className="clay-orb-violet absolute -top-12 -left-12 w-44 h-44 rounded-full opacity-25 dark:opacity-20 blur-[1px]" />
         <div className="clay-orb-sky absolute top-1/3 -right-14 w-36 h-36 rounded-full opacity-25 dark:opacity-15 blur-[1px]" />
         <div className="clay-orb-amber absolute bottom-12 left-10 w-24 h-24 rounded-full opacity-25 dark:opacity-15 blur-[1px]" />
       </div>
 
       {/* Desktop Floating Clay Sidebar (Right side in RTL) */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-68 lg:fixed lg:inset-y-4 lg:right-4 z-30 clay-card p-3">
+      <aside className="axis-sidebar hidden lg:flex lg:flex-col lg:w-68 lg:fixed lg:inset-y-4 lg:right-4 z-30 clay-card p-3">
         <div className="px-3.5 py-4 flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl clay-btn-violet flex items-center justify-center font-extrabold text-xl shrink-0">
+          <div className="axis-brand-mark w-11 h-11 rounded-2xl clay-btn-violet flex items-center justify-center font-extrabold text-xl shrink-0">
             A
           </div>
           <div className="min-w-0">
@@ -156,10 +156,10 @@ export function Layout({
       {/* Main Content Wrapper */}
       <div className="flex-1 flex flex-col min-w-0 lg:pr-76 relative z-10">
         {/* Top Clay Header Bar */}
-        <header className="sticky top-0 z-20 px-3 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-2">
+        <header className="axis-topbar sticky top-0 z-20 px-3 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-2">
           <div className="clay-card px-3 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-4">
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <div className="lg:hidden w-8 h-8 sm:w-9 sm:h-9 rounded-xl clay-btn-violet flex items-center justify-center font-extrabold text-sm sm:text-base shrink-0">
+              <div className="axis-brand-mark lg:hidden w-8 h-8 sm:w-9 sm:h-9 rounded-xl clay-btn-violet flex items-center justify-center font-extrabold text-sm sm:text-base shrink-0">
                 A
               </div>
               <div className="min-w-0">
@@ -219,7 +219,7 @@ export function Layout({
       {/* Mobile Plush Clay Bottom Navigation */}
       <nav
         aria-label="ناوبری موبایل"
-        className="lg:hidden fixed bottom-2 inset-x-3 z-30 clay-card rounded-[24px] px-1.5 py-1.5"
+        className="axis-mobile-nav lg:hidden fixed bottom-2 inset-x-3 z-30 clay-card rounded-[24px] px-1.5 py-1.5"
       >
         <div className="grid grid-cols-7 gap-0.5 max-w-lg mx-auto">
           {NAV_ITEMS.map((item) => {
