@@ -189,7 +189,7 @@ describe('Service role privilege migration checks', () => {
     ]) {
       assert.ok(serviceRolePrivilegesSql.includes(table));
     }
-    assert.match(serviceRolePrivilegesSql, /GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE[\\s\\S]*?TO service_role;/);
+    assert.match(serviceRolePrivilegesSql, /GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE[\s\S]*?TO service_role;/);
     assert.match(serviceRolePrivilegesSql, /REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC, anon, authenticated;/);
     assert.match(serviceRolePrivilegesSql, /GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role;/);
     assert.match(serviceRolePrivilegesSql, /FROM PUBLIC, anon, authenticated;/);
