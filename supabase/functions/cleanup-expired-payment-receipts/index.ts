@@ -1,11 +1,14 @@
 import { handleCleanupExpiredPaymentReceipts } from '../_shared/paymentReceiptCleanup.ts';
 import { createSupabaseAdminClient, denoEnvReader } from '../_shared/supabaseAdmin.ts';
 
-Deno.serve((req: Request): Promise<Response> =>
-  handleCleanupExpiredPaymentReceipts(req, {
+Deno.serve((req: Request): Promise<Response> => {
+  let client: ReturnType<typeof createSupabaseAdminClient> | undefined;
+  const getClient = () => client ??= createSupabaseAdminClient(denoEnvReader);
+
+  return handleCleanupExpiredPaymentReceipts(req, {
     env: denoEnvReader,
     async listExpiredReceipts(status, reviewedBefore) {
-      const client = createSupabaseAdminClient(denoEnvReader);
+      const client = getClient();
       const { data, error } = await client
         .from('payment_requests')
         .select('id, receipt_file_id')
@@ -24,11 +27,11 @@ Deno.serve((req: Request): Promise<Response> =>
     },
     async removeReceiptFiles(paths) {
       if (paths.length === 0) return;
-      const client = createSupabaseAdminClient(denoEnvReader);
+      const client = getClient();
       const { error } = await client.storage.from('payment-receipts').remove(paths);
       if (error) {
         throw new Error(`Failed to remove payment receipt files: ${error.message}`);
       }
     },
-  })
-);
+  });
+});
