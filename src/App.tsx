@@ -55,6 +55,7 @@ function playCompletionChime() {
 export default function App() {
   const [data, setData] = useState<AppData>(() => loadAppData());
   const [financeReady, setFinanceReady] = useState(false);
+  const [financeSyncEnabled, setFinanceSyncEnabled] = useState(false);
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [txModalOpen, setTxModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
@@ -118,9 +119,11 @@ export default function App() {
         if (remoteHasRecords) {
           setData(remoteData);
         } else {
-          // First-time migration: preserve the current local data instead of replacing it with an empty server snapshot.
-          setData(localData);
+          // Never migrate demo seed records as real financial data.
+          // Preserve only user-created local data when the server is still empty.
+          setData(localData.isSampleData ? createEmptyData(localData.theme) : localData);
         }
+        setFinanceSyncEnabled(true);
       } catch (error) {
         if (cancelled) return;
         // Offline / outside Telegram: continue with the local copy without blocking the app.
@@ -147,7 +150,8 @@ export default function App() {
 
   // Sync finance changes to the server only after the initial load has completed.
   useEffect(() => {
-    if (!financeReady) return;
+    // Do not push local fallback/demo data when server hydration failed.
+    if (!financeReady || !financeSyncEnabled || data.isSampleData) return;
     const timeoutId = window.setTimeout(() => {
       void saveFinanceSnapshot(data).catch((error) => {
         showToast(
