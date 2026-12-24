@@ -4,7 +4,7 @@ import { getTelegramInitData } from './telegram';
 type FinanceApiResponse = {
   ok?: boolean;
   data?: unknown;
-  error?: string;
+  error?: string | { code?: string; message?: string; details?: string; hint?: string };
   message?: string;
 };
 
@@ -31,7 +31,10 @@ async function request(action: 'load' | 'save', data?: Record<string, unknown>):
 
   const result = (await response.json().catch(() => ({}))) as FinanceApiResponse;
   if (!response.ok || result.ok === false) {
-    throw new Error(result.message || result.error || `خطای ارتباط با سرور (${response.status})`);
+    const nestedError = typeof result.error === 'object' && result.error !== null ? result.error : undefined;
+    const errorMessage = result.message || nestedError?.message || (typeof result.error === 'string' ? result.error : undefined) || `خطای ارتباط با سرور (${response.status})`;
+    const diagnostic = nestedError?.details || nestedError?.hint;
+    throw new Error(diagnostic ? `${errorMessage} (${diagnostic})` : errorMessage);
   }
   return result;
 }
