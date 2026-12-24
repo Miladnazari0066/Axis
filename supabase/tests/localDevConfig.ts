@@ -6,7 +6,7 @@ import type { EnvReader } from '../functions/_shared/envConfig.ts';
  */
 export const LOCAL_DEV_TEST_PLACEHOLDERS = {
   SUPABASE_URL: 'http://127.0.0.1:54321',
-  SUPABASE_SERVICE_ROLE_KEY: 'local-test-only-service-role-key',
+  AXIS_SERVICE_ROLE_KEY: 'local-test-only-service-role-key',
   TELEGRAM_BOT_TOKEN: '111222333:LOCAL_TEST_ONLY_BOT_TOKEN',
   ADMIN_TELEGRAM_IDS: '900001',
   CRON_SECRET: 'local-test-only-cron-secret',
