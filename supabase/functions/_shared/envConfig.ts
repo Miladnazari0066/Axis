@@ -101,7 +101,9 @@ export function readSupabaseConnectionConfig(env: EnvReader): {
   const invalid: string[] = [];
 
   const url = readOptionalSecret(env, 'SUPABASE_URL');
-  const serviceRoleKey = readOptionalSecret(env, 'SUPABASE_SERVICE_ROLE_KEY');
+  // Supabase reserves the SUPABASE_ prefix for platform-managed secrets.
+  // Store the project service-role key under this custom name instead.
+  const serviceRoleKey = readOptionalSecret(env, 'AXIS_SERVICE_ROLE_KEY');
 
   if (!url) {
     missing.push('SUPABASE_URL');
@@ -110,7 +112,7 @@ export function readSupabaseConnectionConfig(env: EnvReader): {
   }
 
   if (!serviceRoleKey) {
-    missing.push('SUPABASE_SERVICE_ROLE_KEY');
+    missing.push('AXIS_SERVICE_ROLE_KEY');
   }
 
   if (missing.length > 0 || invalid.length > 0) {
