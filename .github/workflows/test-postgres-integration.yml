@@ -1,0 +1,83 @@
+name: PostgreSQL RPC Integration Tests
+
+on:
+  push:
+    branches:
+      - supabase-migration
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/tests/sql/**'
+      - '.github/workflows/test-postgres-integration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: postgres-integration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    name: Disposable PostgreSQL migration and RPC tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: axis_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d axis_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Create Supabase-compatible roles
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d axis_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN;
+          SQL
+
+      - name: Apply database migrations required by subscription RPC
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          for migration in \
+            supabase/migrations/0001_subscription_schema.sql \
+            supabase/migrations/0003_payment_rejection_rpc.sql \
+            supabase/migrations/0004_payment_subscription_consistency.sql \
+            supabase/migrations/0006_affordable_subscription_plans.sql \
+            supabase/migrations/0007_annual_subscription_plan.sql \
+            supabase/migrations/0007_fix_activate_trial_ambiguous_expires_at.sql \
+            supabase/migrations/0008_replace_subscription_on_approved_purchase.sql \
+            supabase/migrations/0009_fix_ambiguous_expires_at.sql
+          do
+            echo "Applying $migration"
+            psql -h localhost -U postgres -d axis_test -v ON_ERROR_STOP=1 -f "$migration"
+          done
+
+      - name: Execute admin subscription RPC integration tests
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d axis_test -v ON_ERROR_STOP=1 \
+            -f supabase/tests/sql/admin_activate_subscription_atomic.integration.sql
