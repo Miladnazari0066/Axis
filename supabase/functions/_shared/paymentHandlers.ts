@@ -62,8 +62,8 @@ export async function handleAdminListPaymentRequests(req: Request): Promise<Resp
     }));
     return jsonResponse({ ok: true, data: items }, 200, cors);
   } catch (err) {
-    if (err instanceof MissingConfigError) return errorResponse(err.code, err.publicMessage, err.status, cors);
-    if (err instanceof TelegramAuthError) return errorResponse(err.code, err.message, err.status, cors);
+    const knownError = paymentHandlerKnownErrorResponse(err, cors);
+    if (knownError) return knownError;
     console.error('admin_list_payment_requests_failed', err);
     return errorResponse('INTERNAL_ERROR', 'دریافت صف پرداخت با خطای داخلی مواجه شد.', 500, cors);
   }
@@ -75,6 +75,19 @@ import { extractClientIp, hashRateLimitIdentifier } from './rateLimit.ts';
 import { extractRawInitDataFromRequest, TelegramAuthError, verifyTelegramInitData } from './telegramAuth.ts';
 import { createSupabaseAdminClient, denoEnvReader } from './supabaseAdmin.ts';
 import { validatePaymentRequestPayload } from './paymentValidation.ts';
+
+export function paymentHandlerKnownErrorResponse(
+  err: unknown,
+  cors: Record<string, string>
+): Response | null {
+  if (err instanceof MissingConfigError) {
+    return errorResponse(err.code, err.publicMessage, err.status, cors);
+  }
+  if (err instanceof TelegramAuthError) {
+    return errorResponse(err.code, err.message, err.status, cors);
+  }
+  return null;
+}
 
 async function parseBody(req: Request): Promise<Record<string, unknown> | null> {
   try {
@@ -166,8 +179,8 @@ export async function handleCreatePaymentRequest(req: Request): Promise<Response
       createdAt: Date.parse(payment.created_at),
     } }, 201, cors);
   } catch (err) {
-    if (err instanceof MissingConfigError) return errorResponse(err.code, err.publicMessage, err.status, cors);
-    if (err instanceof TelegramAuthError) return errorResponse(err.code, err.message, err.status, cors);
+    const knownError = paymentHandlerKnownErrorResponse(err, cors);
+    if (knownError) return knownError;
     console.error('create_payment_request_failed', err);
     return errorResponse('INTERNAL_ERROR', 'ثبت درخواست پرداخت با خطای داخلی مواجه شد.', 500, cors);
   }
@@ -231,8 +244,8 @@ export async function handleAdminRejectPaymentRequest(req: Request): Promise<Res
       status: rejected.payment_status, reviewedAt: Date.parse(rejected.reviewed_at),
     } }, 200, cors);
   } catch (err) {
-    if (err instanceof MissingConfigError) return errorResponse(err.code, err.publicMessage, err.status, cors);
-    if (err instanceof TelegramAuthError) return errorResponse(err.code, err.message, err.status, cors);
+    const knownError = paymentHandlerKnownErrorResponse(err, cors);
+    if (knownError) return knownError;
     console.error('admin_reject_payment_request_failed', err);
     return errorResponse('INTERNAL_ERROR', 'رد درخواست پرداخت با خطای داخلی مواجه شد.', 500, cors);
   }
