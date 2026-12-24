@@ -20,6 +20,7 @@ concurrency:
 
 jobs:
   deploy:
+    needs: test
     # Production Supabase deployments are manual only and require an explicit
     # comma-separated list. Pushes to this branch can never deploy functions.
     if: github.event_name == 'workflow_dispatch'
