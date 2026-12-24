@@ -571,3 +571,51 @@ button.clay-row:not(:disabled):hover, .dark button.clay-row:not(:disabled):hover
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+
+/* AXIS PREMIUM EXPERIENCE — dashboard, navigation and responsive polish */
+.axis-shell { background: transparent; }
+.axis-atmosphere::before, .axis-atmosphere::after {
+  content: ""; position: absolute; width: 28rem; height: 28rem; border-radius: 9999px;
+  filter: blur(90px); opacity: .13;
+}
+.axis-atmosphere::before { top: -13rem; right: 12%; background: #ff914d; }
+.axis-atmosphere::after { bottom: -16rem; left: 8%; background: #476b91; }
+.dark .axis-atmosphere::before { opacity: .18; }
+.axis-sidebar { border-radius: 28px !important; padding: 14px !important; }
+.axis-brand-mark { position: relative; overflow: hidden; background: linear-gradient(145deg,#ffd0a8,#ff914d 62%,#d96832) !important; color: #20232a !important; box-shadow: 0 9px 24px rgba(255,145,77,.25), inset 0 1px 0 rgba(255,255,255,.7) !important; }
+.axis-brand-mark::after { content:""; position:absolute; inset:-45% 45% -45% -20%; transform:rotate(28deg); background:rgba(255,255,255,.24); }
+.axis-sidebar nav button[aria-current="page"] { color:#ffad78 !important; background:linear-gradient(100deg,rgba(255,145,77,.14),rgba(255,145,77,.035)) !important; border:1px solid rgba(255,145,77,.18); }
+.axis-sidebar nav button[aria-current="page"] > span:first-child { background:linear-gradient(145deg,#ffc18f,#ff914d) !important; color:#20232a !important; }
+.axis-topbar > div { border-radius:22px !important; }
+.axis-mobile-nav { border:1px solid rgba(255,145,77,.2) !important; box-shadow:0 16px 42px rgba(0,0,0,.2) !important; backdrop-filter:blur(24px); }
+.axis-mobile-nav button[aria-current="page"] { color:#ffad78 !important; }
+.axis-eyebrow { color:#d47b48; font-size:10px; font-weight:800; letter-spacing:.18em; direction:ltr; text-align:right; }
+.dark .axis-eyebrow { color:#ffad78; }
+.axis-live-pill { display:inline-flex; align-items:center; gap:8px; align-self:flex-start; border:1px solid rgba(255,145,77,.22); background:rgba(255,145,77,.07); color:#c87542; border-radius:999px; padding:8px 12px; font-size:11px; font-weight:700; }
+.dark .axis-live-pill { color:#ffc096; background:rgba(255,145,77,.09); }
+.axis-live-dot { width:7px; height:7px; border-radius:50%; background:#53c58b; box-shadow:0 0 0 4px rgba(83,197,139,.12),0 0 12px rgba(83,197,139,.6); }
+.axis-balance-hero { min-height:230px; }
+.axis-dashboard .clay-card { overflow:hidden; }
+.axis-dashboard .clay-card[data-testid] { position:relative; }
+.axis-dashboard .clay-card[data-testid]::after { content:""; position:absolute; width:100px; height:100px; border-radius:50%; top:-62px; left:-42px; background:rgba(255,145,77,.045); pointer-events:none; }
+.axis-quick-tile { min-height:126px; }
+.axis-quick-tile > span:first-child { border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.12) !important; }
+.axis-chart-card { min-height:330px; }
+.dark .axis-dashboard .text-emerald-400, .dark .axis-dashboard .text-rose-400 { color:#ffb27f; }
+@media (max-width: 1023px) {
+  .axis-topbar { backdrop-filter:blur(16px); }
+  .axis-topbar > div { background:rgba(18,27,39,.88) !important; }
+  :not(.dark) .axis-topbar > div { background:rgba(255,255,255,.9) !important; }
+}
+@media (max-width: 640px) {
+  .axis-dashboard { gap:1.15rem; }
+  .axis-balance-hero { min-height:210px; border-radius:24px; }
+  .axis-quick-tile { min-height:116px; padding:12px; }
+  .axis-mobile-nav { bottom:max(8px, env(safe-area-inset-bottom)); }
+  .axis-mobile-nav .grid { gap:0; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .axis-balance-hero::before { content:""; position:absolute; inset:-40% auto -40% -55%; width:38%; transform:rotate(22deg); background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent); animation:axisHeroShimmer 9s ease-in-out infinite; pointer-events:none; }
+  @keyframes axisHeroShimmer { 0%,65%,100% { left:-55%; } 35% { left:125%; } }
+}
