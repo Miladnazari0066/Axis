@@ -63,6 +63,7 @@ export async function handleAdminListPaymentRequests(req: Request): Promise<Resp
     return jsonResponse({ ok: true, data: items }, 200, cors);
   } catch (err) {
     if (err instanceof MissingConfigError) return errorResponse(err.code, err.publicMessage, err.status, cors);
+    if (err instanceof TelegramAuthError) return errorResponse(err.code, err.message, err.status, cors);
     console.error('admin_list_payment_requests_failed', err);
     return errorResponse('INTERNAL_ERROR', 'دریافت صف پرداخت با خطای داخلی مواجه شد.', 500, cors);
   }
@@ -71,7 +72,7 @@ export async function handleAdminListPaymentRequests(req: Request): Promise<Resp
 import { buildCorsHeaders, errorResponse, handlePreflight, jsonResponse } from './cors.ts';
 import { readAllowedOriginsConfig, readAdminMaxInitDataAgeSeconds, readOptionalSecret, readRequiredAdminIds, readRequiredSecrets, SAFE_DEV_DEFAULTS, readPositiveIntConfig, MissingConfigError } from './envConfig.ts';
 import { extractClientIp, hashRateLimitIdentifier } from './rateLimit.ts';
-import { extractRawInitDataFromRequest, verifyTelegramInitData } from './telegramAuth.ts';
+import { extractRawInitDataFromRequest, TelegramAuthError, verifyTelegramInitData } from './telegramAuth.ts';
 import { createSupabaseAdminClient, denoEnvReader } from './supabaseAdmin.ts';
 import { validatePaymentRequestPayload } from './paymentValidation.ts';
 
@@ -166,6 +167,7 @@ export async function handleCreatePaymentRequest(req: Request): Promise<Response
     } }, 201, cors);
   } catch (err) {
     if (err instanceof MissingConfigError) return errorResponse(err.code, err.publicMessage, err.status, cors);
+    if (err instanceof TelegramAuthError) return errorResponse(err.code, err.message, err.status, cors);
     console.error('create_payment_request_failed', err);
     return errorResponse('INTERNAL_ERROR', 'ثبت درخواست پرداخت با خطای داخلی مواجه شد.', 500, cors);
   }
@@ -230,6 +232,7 @@ export async function handleAdminRejectPaymentRequest(req: Request): Promise<Res
     } }, 200, cors);
   } catch (err) {
     if (err instanceof MissingConfigError) return errorResponse(err.code, err.publicMessage, err.status, cors);
+    if (err instanceof TelegramAuthError) return errorResponse(err.code, err.message, err.status, cors);
     console.error('admin_reject_payment_request_failed', err);
     return errorResponse('INTERNAL_ERROR', 'رد درخواست پرداخت با خطای داخلی مواجه شد.', 500, cors);
   }
