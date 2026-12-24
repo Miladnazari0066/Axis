@@ -232,11 +232,19 @@ export function DashboardView({
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Row 1: Vibrant Purple Clay Hero Card + 4 Plush KPI Cards */}
+    <div className="axis-dashboard space-y-6">
+      <section className="axis-welcome flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-1 pt-1">
+        <div>
+          <div className="axis-eyebrow mb-2">AXIS / YOUR FINANCIAL SPACE</div>
+          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">نمای کلی وضعیت مالی</h2>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">تصویر روشن‌تری از پول، برنامه‌ها و قدم بعدی‌ات داشته باش.</p>
+        </div>
+        <div className="axis-live-pill"><span className="axis-live-dot" /> نمای زنده حساب‌ها</div>
+      </section>
+      {/* Premium balance hero and financial indicators */}
       <section aria-label="شاخص‌های کلیدی مالی" className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Hero Clay Banner (Purple gradient like reference screen 1 streak banner) */}
-        <div className="lg:col-span-5 clay-hero-violet p-6 flex flex-col justify-between relative overflow-hidden">
+        <div className="lg:col-span-5 clay-hero-violet axis-balance-hero p-6 sm:p-7 flex flex-col justify-between relative overflow-hidden">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -left-10 -bottom-10 w-40 h-40 rounded-full bg-white/15 blur-xl"
@@ -248,12 +256,12 @@ export function DashboardView({
               </span>
               <div
                 data-testid="kpi-total-balance"
-                className="mt-2 text-3xl sm:text-4xl font-extrabold tabular-nums text-white tracking-tight"
+                className="mt-3 text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold tabular-nums text-white tracking-tight"
               >
                 {formatToman(kpis.totalBalance)}
               </div>
             </div>
-            <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center shadow-inner shrink-0">
+            <div className="w-14 h-14 rounded-[20px] bg-white/10 border border-white/15 backdrop-blur-md flex items-center justify-center shadow-inner shrink-0">
               <Wallet className="w-6 h-6 text-white" />
             </div>
           </div>
@@ -407,7 +415,7 @@ export function DashboardView({
           </button>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 axis-quick-grid">
           {quickTiles.map((tile) => {
             const Icon = tile.icon;
             return (
@@ -415,7 +423,7 @@ export function DashboardView({
                 key={tile.id}
                 type="button"
                 onClick={tile.action}
-                className={`${tile.tileClass} rounded-[22px] p-4 flex flex-col items-center justify-center text-center gap-2`}
+                className={`${tile.tileClass} axis-quick-tile rounded-[22px] p-4 flex flex-col items-center justify-center text-center gap-2`}
               >
                 <span
                   className={`w-11 h-11 rounded-2xl bg-white/70 dark:bg-slate-900/50 shadow-sm flex items-center justify-center ${tile.iconColor}`}
@@ -439,7 +447,7 @@ export function DashboardView({
       {/* Row 3: Charts Bento */}
       <section aria-label="نمودارهای تحلیلی" className="grid grid-cols-1 xl:grid-cols-12 gap-5">
         {/* Monthly Income vs Expense Bar Chart */}
-        <div className="xl:col-span-7 clay-card p-5 sm:p-6 flex flex-col">
+        <div className="xl:col-span-7 clay-card axis-chart-card p-5 sm:p-6 flex flex-col">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div>
               <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
