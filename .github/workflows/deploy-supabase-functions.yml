@@ -54,6 +54,7 @@ jobs:
             admin-reject-payment-request
             admin-list-payment-requests
             cleanup-expired-payment-receipts
+            finance-api
           )
 
           IFS=',' read -r -a requested_functions <<< "$REQUESTED_FUNCTIONS"
