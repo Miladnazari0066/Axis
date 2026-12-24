@@ -102,6 +102,15 @@ function getCurrentMs(deps: HandlerDependencies): number {
   return deps.nowMs ? deps.nowMs() : Date.now();
 }
 
+function isConfiguredAdmin(env: EnvReader, telegramUserId: number): boolean {
+  try {
+    return readRequiredAdminIds(env).has(telegramUserId);
+  } catch {
+    // Missing or invalid admin allowlist never grants elevated access.
+    return false;
+  }
+}
+
 function emitServerSecurityLog(
   deps: HandlerDependencies,
   event: string,
@@ -276,6 +285,7 @@ export async function handleVerifyTelegramAuth(
             username: userRow.username ?? null,
             firstName: userRow.first_name ?? null,
             trialUsed: Boolean(userRow.trial_used),
+            isAdmin: isConfiguredAdmin(deps.env, verified.user.id),
           },
           verifiedAt: nowMs,
         },
@@ -358,6 +368,7 @@ export async function handleSubscriptionStatus(
       plans: contextData.plans,
       history: contextData.history,
       nowMs,
+      isAdmin: isConfiguredAdmin(deps.env, verified.user.id),
     });
 
     return jsonResponse({ ok: true, data: payload }, 200, corsHeaders);
@@ -562,6 +573,7 @@ export async function handleVerifyAccess(
       plans: [],
       history: [],
       nowMs,
+      isAdmin: isConfiguredAdmin(deps.env, verified.user.id),
     });
 
     return jsonResponse(
