@@ -101,7 +101,10 @@ Deno.serve(async (req: Request) => {
         },
       });
       if (error) {
-        return errorResponse('FINANCE_SAVE_FAILED', 'ذخیره اطلاعات مالی انجام نشد.', 400, cors);
+        console.error('finance-api save RPC failed', { code: error.code, message: error.message, details: error.details, hint: error.hint });
+        return errorResponse('FINANCE_SAVE_FAILED', 'ذخیره اطلاعات مالی انجام نشد.', 400, cors, undefined, {
+          details: `${error.code ?? 'UNKNOWN'}: ${error.message}`,
+        });
       }
       return jsonResponse({ ok: true, data: { saved: true } }, 200, cors);
     }
