@@ -154,6 +154,23 @@ describe('Approved purchase replacement migration checks', () => {
   });
 });
 
+
+  it('extends the furthest active or queued paid subscription without resetting its start time', () => {
+    assert.match(replacementSql, /ELSIF p_mode = 'extend' AND FOUND THEN[\\s\\S]*?v_start := v_active_sub\\.start_at;[\\s\\S]*?v_expires := v_active_sub\\.expires_at \\+ make_interval\\(days => v_days\\)/);
+    assert.match(replacementSql, /UPDATE public\\.subscriptions[\\s\\S]*?SET expires_at = v_expires,[\\s\\S]*?WHERE id = v_sub_id;/);
+  });
+
+  it('queues a new paid activation after the furthest unexpired subscription, but starts trials immediately', () => {
+    assert.match(replacementSql, /WHERE telegram_user_id = p_target_telegram_id[\\s\\S]*?AND status = 'active'[\\s\\S]*?AND expires_at > v_now[\\s\\S]*?ORDER BY expires_at DESC, id DESC[\\s\\S]*?LIMIT 1[\\s\\S]*?FOR UPDATE;/);
+    assert.match(replacementSql, /v_start := CASE[\\s\\S]*?WHEN FOUND AND v_active_sub\\.expires_at > v_now AND v_sub_type = 'paid' THEN v_active_sub\\.expires_at[\\s\\S]*?ELSE v_now[\\s\\S]*?END;/);
+    assert.match(replacementSql, /v_expires := v_start \\+ make_interval\\(days => v_days\\)/);
+  });
+
+  it('keeps replacement distinct from extension and records the replaced subscription', () => {
+    assert.match(replacementSql, /IF p_mode = 'replace' AND FOUND THEN[\\s\\S]*?SET status = 'revoked'[\\s\\S]*?INSERT INTO public\\.subscription_history[\\s\\S]*?'revoked'/);
+    assert.match(replacementSql, /ELSIF p_mode = 'extend' AND FOUND THEN/);
+  });
+
 describe('Private payment receipt storage migration checks', () => {
   const receiptStorageSql = fs.readFileSync(
     path.resolve(process.cwd(), 'supabase/migrations/0005_private_payment_receipts.sql'),
