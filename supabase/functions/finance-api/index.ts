@@ -13,8 +13,6 @@ function requiredEnv(name: string): string {
 function mapSnapshot(rows: Record<string, any>[]): Record<string, unknown> {
   const [transactions, installments, savings, goals, focusSessions, preferences] = rows as any[];
   const goalRows = goals ?? [];
-  const milestonesByGoal = new Map<string, any[]>();
-  for (const row of goalRows) milestonesByGoal.set(row.id, row.finance_goal_milestones ?? []);
   return {
     version: 1,
     isSampleData: false,
