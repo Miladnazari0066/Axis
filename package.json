@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "tsc --noEmit",
     "preview": "vite preview",
-    "test": "tsx --test src/utils/jalali.test.ts src/utils/calculations.test.ts tgcloud/lib/subscriptionLogic.test.mjs tgcloud/lib/subscriptionRepo.test.mjs supabase/tests/telegramAuth.test.ts supabase/tests/subscriptionDomain.test.ts supabase/tests/edgeHandlers.test.ts supabase/tests/subscriptionClient.test.ts supabase/tests/sqlMigrations.test.ts scripts/migration/import-tgcloud-snapshot.test.mjs supabase/tests/paymentReceiptCleanup.test.ts",
+    "test": "tsx --test src/utils/jalali.test.ts src/utils/calculations.test.ts tgcloud/lib/subscriptionLogic.test.mjs tgcloud/lib/subscriptionRepo.test.mjs supabase/tests/telegramAuth.test.ts supabase/tests/subscriptionDomain.test.ts supabase/tests/edgeHandlers.test.ts supabase/tests/subscriptionClient.test.ts supabase/tests/sqlMigrations.test.ts scripts/migration/import-tgcloud-snapshot.test.mjs supabase/tests/paymentReceiptCleanup.test.ts supabase/tests/paymentValidation.test.ts",
     "supabase:test": "tsx --test supabase/tests/telegramAuth.test.ts supabase/tests/subscriptionDomain.test.ts supabase/tests/edgeHandlers.test.ts supabase/tests/subscriptionClient.test.ts supabase/tests/sqlMigrations.test.ts supabase/tests/paymentReceiptCleanup.test.ts",
     "tgcloud:login": "tgcloud login",
     "tgcloud:status": "tgcloud status",
