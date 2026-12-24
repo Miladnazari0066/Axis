@@ -13,6 +13,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
 TO service_role;
 
 -- BIGSERIAL-backed IDs require sequence privileges for inserts and returned IDs.
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC, anon, authenticated;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role;
 
 -- Explicitly preserve the default-deny browser boundary.
