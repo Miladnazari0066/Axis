@@ -23,12 +23,14 @@ jobs:
     needs: test
     # Production Supabase deployments are manual only and require an explicit
     # comma-separated list. Pushes to this branch can never deploy functions.
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/supabase-migration'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: supabase-migration
 
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
