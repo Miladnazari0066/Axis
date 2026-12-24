@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { MissingConfigError } from '../functions/_shared/envConfig.ts';
-import { paymentHandlerKnownErrorResponse } from '../functions/_shared/paymentHandlers.ts';
+import { paymentHandlerKnownErrorResponse } from '../functions/_shared/paymentHandlerErrors.ts';
 import { TelegramAuthError } from '../functions/_shared/telegramAuth.ts';
 
 const cors = { 'Access-Control-Allow-Origin': 'https://axis-supabase-preview.onrender.com' };
