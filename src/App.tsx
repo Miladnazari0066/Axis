@@ -27,6 +27,7 @@ import type {
 import { applySavingsAdjustment, recordInstallmentPayment } from './utils/calculations';
 import { getTodayIso, toPersianDigits } from './utils/format';
 import { loadAppData, saveAppData } from './utils/storage';
+import { loadFinanceSnapshot, saveFinanceSnapshot } from './utils/financeApi';
 import { initTelegramMiniApp, syncMiniAppThemeChrome } from './utils/telegram';
 
 function playCompletionChime() {
@@ -53,6 +54,7 @@ function playCompletionChime() {
 
 export default function App() {
   const [data, setData] = useState<AppData>(() => loadAppData());
+  const [financeReady, setFinanceReady] = useState(false);
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [txModalOpen, setTxModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
@@ -96,10 +98,66 @@ export default function App() {
     syncMiniAppThemeChrome(data.theme);
   }, [data.theme]);
 
-  // Auto-persist to LocalStorage
+  // Keep a local fallback, but hydrate from the authenticated finance API first.
+  useEffect(() => {
+    let cancelled = false;
+
+    const hydrateFinance = async () => {
+      const localData = loadAppData();
+      try {
+        const remoteData = await loadFinanceSnapshot();
+        if (cancelled) return;
+
+        const remoteHasRecords =
+          remoteData.transactions.length > 0 ||
+          remoteData.installments.length > 0 ||
+          remoteData.savings.length > 0 ||
+          remoteData.goals.length > 0 ||
+          remoteData.focusSessions.length > 0;
+
+        if (remoteHasRecords) {
+          setData(remoteData);
+        } else {
+          // First-time migration: preserve the current local data instead of replacing it with an empty server snapshot.
+          setData(localData);
+        }
+      } catch (error) {
+        if (cancelled) return;
+        // Offline / outside Telegram: continue with the local copy without blocking the app.
+        setData(localData);
+        showToast(
+          error instanceof Error ? `اتصال مالی برقرار نشد؛ نسخه محلی فعال است: ${error.message}` : 'اتصال مالی برقرار نشد؛ نسخه محلی فعال است.',
+          'error'
+        );
+      } finally {
+        if (!cancelled) setFinanceReady(true);
+      }
+    };
+
+    void hydrateFinance();
+    return () => {
+      cancelled = true;
+    };
+  }, [showToast]);
+
+  // Always keep the local fallback updated.
   useEffect(() => {
     saveAppData(data);
   }, [data]);
+
+  // Sync finance changes to the server only after the initial load has completed.
+  useEffect(() => {
+    if (!financeReady) return;
+    const timeoutId = window.setTimeout(() => {
+      void saveFinanceSnapshot(data).catch((error) => {
+        showToast(
+          error instanceof Error ? `ذخیره در سرور ناموفق بود: ${error.message}` : 'ذخیره در سرور ناموفق بود.',
+          'error'
+        );
+      });
+    }, 900);
+    return () => window.clearTimeout(timeoutId);
+  }, [data, financeReady, showToast]);
 
   const getDurationForMode = useCallback(
     (mode: TimerMode, settings: TimerSettings) => {
