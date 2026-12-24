@@ -52,7 +52,7 @@ jobs:
             expire-subscriptions \
             create-payment-request \
             admin-reject-payment-request \
-            admin-list-payment-requests \\
+            admin-list-payment-requests \
             cleanup-expired-payment-receipts
           do
             echo "Deploying $function..."
