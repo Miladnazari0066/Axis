@@ -258,6 +258,44 @@ describe('Edge Function end-to-end user flows (auth, status, trial, access, rate
     assert.equal('sessionToken' in body.data, false);
   });
 
+  it('grants permanent access to the configured admin without creating a subscription', async () => {
+    const nowMs = Date.UTC(2026, 11, 24, 12, 0, 0);
+    const store = new InMemorySubscriptionStore(() => nowMs);
+    const deps = makeDeps(makeFullTestEnv(), store, () => nowMs);
+    const initData = await createSignedInitData({ id: SYNTHETIC_ADMIN_ID, first_name: 'ادمین' }, nowMs);
+
+    const statusRes = await handleSubscriptionStatus(
+      new Request('https://local.test/status', {
+        method: 'POST',
+        headers: { 'x-telegram-init-data': initData },
+      }),
+      deps
+    );
+    assert.equal(statusRes.status, 200);
+    const statusJson = (await statusRes.json()) as {
+      data: { user: { isAdmin: boolean }; subscription: { authorized: boolean; trialEligible: boolean; expirationTimestamp: number | null; planName: string | null } };
+    };
+    assert.equal(statusJson.data.user.isAdmin, true);
+    assert.equal(statusJson.data.subscription.authorized, true);
+    assert.equal(statusJson.data.subscription.trialEligible, false);
+    assert.equal(statusJson.data.subscription.expirationTimestamp, null);
+    assert.equal(statusJson.data.subscription.planName, 'دسترسی دائمی ادمین');
+
+    const accessRes = await handleVerifyAccess(
+      new Request('https://local.test/verify-access', {
+        method: 'POST',
+        headers: { 'x-telegram-init-data': initData, 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'general_access' }),
+      }),
+      deps
+    );
+    assert.equal(accessRes.status, 200);
+    const accessJson = (await accessRes.json()) as { data: { authorized: boolean; status: string } };
+    assert.equal(accessJson.data.authorized, true);
+    assert.equal(accessJson.data.status, 'active');
+    assert.equal(store.subscriptions.length, 0, 'permanent admin access must not create subscription rows');
+  });
+
   it('activates a 7-day trial exactly once under concurrent requests and enforces real-time expiry', async () => {
     let nowMs = Date.UTC(2026, 6, 1, 12, 0, 0);
     const store = new InMemorySubscriptionStore(() => nowMs);
