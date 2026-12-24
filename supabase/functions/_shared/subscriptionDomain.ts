@@ -53,12 +53,18 @@ export function isoToEpochMs(iso: string | null | undefined): number | null {
 
 export function isSubscriptionActiveAtMs(
   status: string,
+  startTimestamp: number | null,
   expirationTimestamp: number | null,
   nowMs: number
 ): boolean {
   if (status !== 'active') return false;
-  if (expirationTimestamp === null || !Number.isFinite(expirationTimestamp)) return false;
-  return nowMs < expirationTimestamp;
+  if (
+    startTimestamp === null ||
+    !Number.isFinite(startTimestamp) ||
+    expirationTimestamp === null ||
+    !Number.isFinite(expirationTimestamp)
+  ) return false;
+  return startTimestamp <= nowMs && nowMs < expirationTimestamp;
 }
 
 export function computeRemainingDaysMs(
@@ -92,7 +98,7 @@ export function deriveSubscriptionContextPayload(params: {
     });
 
   const activeSub =
-    normalizedSubs.find((s) => isSubscriptionActiveAtMs(s.status, s.expiresMs, nowMs)) ?? null;
+    normalizedSubs.find((s) => isSubscriptionActiveAtMs(s.status, s.startMs, s.expiresMs, nowMs)) ?? null;
   const hasAnyTrial = Boolean(
     user.trial_used ||
       normalizedSubs.some((s) => s.trial_lock === 1 || s.subscription_type === 'trial')
