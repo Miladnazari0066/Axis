@@ -83,8 +83,10 @@ export function deriveSubscriptionContextPayload(params: {
   plans: PlanRow[];
   history: SubscriptionHistoryRow[];
   nowMs: number;
+  isAdmin?: boolean;
 }) {
   const { user, subscriptions, plans, history, nowMs } = params;
+  const isAdmin = params.isAdmin === true;
 
   const normalizedSubs = subscriptions
     .map((sub) => ({
@@ -120,18 +122,19 @@ export function deriveSubscriptionContextPayload(params: {
       username: user.username,
       firstName: user.first_name,
       trialUsed: hasAnyTrial,
+      isAdmin,
     },
     subscription: {
-      status: effectiveStatus,
-      authorized: Boolean(activeSub),
-      planCode: latestSub?.plan_code ?? null,
-      planName: matchedPlan?.name ?? null,
-      subscriptionType: latestSub?.subscription_type ?? null,
-      startTimestamp: latestSub ? latestSub.startMs : null,
-      expirationTimestamp: latestSub ? latestSub.expiresMs : null,
-      remainingDays: activeSub ? computeRemainingDaysMs(activeSub.expiresMs, nowMs) : 0,
-      paymentReference: latestSub?.payment_reference ?? null,
-      trialEligible: !activeSub && !hasAnyTrial,
+      status: isAdmin ? 'active' : effectiveStatus,
+      authorized: isAdmin || Boolean(activeSub),
+      planCode: isAdmin ? null : latestSub?.plan_code ?? null,
+      planName: isAdmin ? 'دسترسی دائمی ادمین' : matchedPlan?.name ?? null,
+      subscriptionType: isAdmin ? null : latestSub?.subscription_type ?? null,
+      startTimestamp: isAdmin ? null : latestSub ? latestSub.startMs : null,
+      expirationTimestamp: isAdmin ? null : latestSub ? latestSub.expiresMs : null,
+      remainingDays: isAdmin ? 0 : activeSub ? computeRemainingDaysMs(activeSub.expiresMs, nowMs) : 0,
+      paymentReference: isAdmin ? null : latestSub?.payment_reference ?? null,
+      trialEligible: !isAdmin && !activeSub && !hasAnyTrial,
     },
     plans: [...plans]
       .filter((p) => p.is_active)
