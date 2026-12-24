@@ -16,6 +16,7 @@ export interface SubscriptionUserSummary {
   username: string | null;
   firstName: string | null;
   trialUsed: boolean;
+  isAdmin: boolean;
 }
 
 export interface SubscriptionStateSummary {
