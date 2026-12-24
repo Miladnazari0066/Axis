@@ -42,3 +42,6 @@ verify_jwt = false
 
 [functions.cleanup-expired-payment-receipts]
 verify_jwt = false
+
+[functions.finance-api]
+verify_jwt = false
