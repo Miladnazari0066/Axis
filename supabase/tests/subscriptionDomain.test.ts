@@ -58,6 +58,25 @@ const BASE_USER: UserRow = {
 };
 
 describe('Subscription domain logic & unconfigured plan prices', () => {
+  it('grants configured admins permanent access without a subscription or trial', () => {
+    const payload = deriveSubscriptionContextPayload({
+      user: BASE_USER,
+      subscriptions: [],
+      plans: DEFAULT_PLANS,
+      history: [],
+      nowMs: Date.UTC(2026, 11, 24, 12, 0, 0),
+      isAdmin: true,
+    });
+
+    assert.equal(payload.user.isAdmin, true);
+    assert.equal(payload.subscription.authorized, true);
+    assert.equal(payload.subscription.status, 'active');
+    assert.equal(payload.subscription.planName, 'دسترسی دائمی ادمین');
+    assert.equal(payload.subscription.expirationTimestamp, null);
+    assert.equal(payload.subscription.remainingDays, 0);
+    assert.equal(payload.subscription.trialEligible, false);
+  });
+
   it('returns trialEligible=true for a brand-new user and preserves NULL prices for 30d/90d plans', () => {
     const nowMs = Date.UTC(2026, 5, 1, 12, 0, 0);
     const payload = deriveSubscriptionContextPayload({
