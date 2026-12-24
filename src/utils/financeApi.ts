@@ -48,21 +48,43 @@ function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
-function createIdMap(items: Array<{ id: string }>): Map<string, string> {
+const ID_MAP_STORAGE_KEY = 'axis_finance_uuid_map_v1';
+
+function createIdMap(items: Array<{ id: string }>, namespace: string): Map<string, string> {
+  let stored: Record<string, string> = {};
+  try {
+    const raw = localStorage.getItem(ID_MAP_STORAGE_KEY);
+    if (raw) stored = JSON.parse(raw) as Record<string, string>;
+  } catch {
+    stored = {};
+  }
+
   const ids = new Map<string, string>();
   for (const item of items) {
-    if (!ids.has(item.id)) ids.set(item.id, isUuid(item.id) ? item.id : crypto.randomUUID());
+    const key = `${namespace}:${item.id}`;
+    if (!ids.has(item.id)) {
+      const existing = stored[key];
+      const stableId = isUuid(item.id) ? item.id : (existing && isUuid(existing) ? existing : crypto.randomUUID());
+      ids.set(item.id, stableId);
+      stored[key] = stableId;
+    }
+  }
+
+  try {
+    localStorage.setItem(ID_MAP_STORAGE_KEY, JSON.stringify(stored));
+  } catch {
+    // The API save still proceeds; callers should surface storage failures separately if needed.
   }
   return ids;
 }
 
 export async function saveFinanceSnapshot(data: AppData): Promise<void> {
-  const installmentIds = createIdMap(data.installments);
-  const transactionIds = createIdMap(data.transactions);
-  const savingsIds = createIdMap(data.savings);
-  const goalIds = createIdMap(data.goals);
-  const milestoneIds = createIdMap(data.goals.flatMap((goal) => goal.milestones));
-  const focusIds = createIdMap(data.focusSessions);
+  const installmentIds = createIdMap(data.installments, 'installment');
+  const transactionIds = createIdMap(data.transactions, 'transaction');
+  const savingsIds = createIdMap(data.savings, 'saving');
+  const goalIds = createIdMap(data.goals, 'goal');
+  const milestoneIds = createIdMap(data.goals.flatMap((goal) => goal.milestones), 'milestone');
+  const focusIds = createIdMap(data.focusSessions, 'focus');
 
   const snapshot = {
     transactions: data.transactions.map((item) => ({
