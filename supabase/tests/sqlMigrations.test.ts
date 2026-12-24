@@ -23,6 +23,10 @@ const replacementSql = fs.readFileSync(
   path.resolve(process.cwd(), 'supabase/migrations/0008_replace_subscription_on_approved_purchase.sql'),
   'utf8'
 );
+const serviceRolePrivilegesSql = fs.readFileSync(
+  path.resolve(process.cwd(), 'supabase/migrations/0010_service_role_table_privileges.sql'),
+  'utf8'
+);
 
 describe('Supabase SQL migration static integrity checks', () => {
   it('creates all 8 tables in strict Foreign Key dependency order', () => {
@@ -170,6 +174,27 @@ describe('Approved purchase replacement migration checks', () => {
     assert.match(replacementSql, /IF p_mode = 'replace' AND FOUND THEN[\s\S]*?SET status = 'revoked'[\s\S]*?INSERT INTO public\.subscription_history[\s\S]*?'revoked'/);
     assert.match(replacementSql, /ELSIF p_mode = 'extend' AND FOUND THEN/);
   });
+
+describe('Service role privilege migration checks', () => {
+  it('grants CRUD and sequence usage only to service_role while preserving browser default-deny', () => {
+    for (const table of [
+      'public.users',
+      'public.subscription_plans',
+      'public.payment_requests',
+      'public.subscriptions',
+      'public.subscription_history',
+      'public.admin_audit_logs',
+      'public.rate_limit_buckets',
+      'public.admin_request_replays',
+    ]) {
+      assert.ok(serviceRolePrivilegesSql.includes(table));
+    }
+    assert.match(serviceRolePrivilegesSql, /GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE[\\s\\S]*?TO service_role;/);
+    assert.match(serviceRolePrivilegesSql, /REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC, anon, authenticated;/);
+    assert.match(serviceRolePrivilegesSql, /GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role;/);
+    assert.match(serviceRolePrivilegesSql, /FROM PUBLIC, anon, authenticated;/);
+  });
+});
 
 describe('Private payment receipt storage migration checks', () => {
   const receiptStorageSql = fs.readFileSync(
