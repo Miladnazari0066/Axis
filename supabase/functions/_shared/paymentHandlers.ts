@@ -73,6 +73,7 @@ import { readAllowedOriginsConfig, readAdminMaxInitDataAgeSeconds, readOptionalS
 import { extractClientIp, hashRateLimitIdentifier } from './rateLimit.ts';
 import { extractRawInitDataFromRequest, verifyTelegramInitData } from './telegramAuth.ts';
 import { createSupabaseAdminClient, denoEnvReader } from './supabaseAdmin.ts';
+import { validatePaymentRequestPayload } from './paymentValidation.ts';
 
 async function parseBody(req: Request): Promise<Record<string, unknown> | null> {
   try {
@@ -109,32 +110,11 @@ export async function handleCreatePaymentRequest(req: Request): Promise<Response
 
     const body = await parseBody(req);
     if (!body) return errorResponse('INVALID_REQUEST', 'بدنه درخواست نامعتبر است.', 400, cors);
-    const planCode = typeof body.planCode === 'string' ? body.planCode.trim() : '';
-    const trackingNumber = typeof body.trackingNumber === 'string' ? body.trackingNumber.trim() : '';
-    const receiptBase64 = typeof body.receiptBase64 === 'string' ? body.receiptBase64 : '';
-    const receiptMimeType = typeof body.receiptMimeType === 'string' ? body.receiptMimeType.toLowerCase() : '';
-    if (!/^[a-z0-9_]{2,32}$/.test(planCode)) return errorResponse('INVALID_PLAN', 'طرح اشتراک انتخاب‌شده معتبر نیست.', 400, cors);
-    if (!/^[A-Za-z0-9_-]{4,64}$/.test(trackingNumber)) return errorResponse('INVALID_TRACKING_NUMBER', 'شماره پیگیری باید ۴ تا ۶۴ کاراکتر انگلیسی، عدد یا خط تیره باشد.', 400, cors);
-    if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(receiptMimeType)) return errorResponse('INVALID_RECEIPT_TYPE', 'رسید باید JPG، PNG، WebP یا PDF باشد.', 400, cors);
-    if (!receiptBase64 || receiptBase64.length > 7_000_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(receiptBase64)) return errorResponse('INVALID_RECEIPT', 'فایل رسید نامعتبر یا بیش از حد بزرگ است.', 400, cors);
-    let receiptBytes: Uint8Array;
-    try {
-      const binary = atob(receiptBase64);
-      if (binary.length === 0 || binary.length > 5 * 1024 * 1024) return errorResponse('INVALID_RECEIPT', 'حجم رسید باید حداکثر ۵ مگابایت باشد.', 413, cors);
-      receiptBytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-    } catch {
-      return errorResponse('INVALID_RECEIPT', 'محتوای فایل رسید قابل خواندن نیست.', 400, cors);
+    const validation = validatePaymentRequestPayload(body);
+    if (!validation.ok) {
+      return errorResponse(validation.code, validation.message, validation.status, cors);
     }
-
-    const startsWith = (bytes: number[]) => bytes.every((value, index) => receiptBytes[index] === value);
-    const signatureValid = receiptMimeType === 'image/jpeg'
-      ? startsWith([0xff, 0xd8, 0xff])
-      : receiptMimeType === 'image/png'
-        ? startsWith([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
-        : receiptMimeType === 'image/webp'
-          ? startsWith([0x52, 0x49, 0x46, 0x46]) && String.fromCharCode(...receiptBytes.slice(8, 12)) === 'WEBP'
-          : String.fromCharCode(...receiptBytes.slice(0, 5)) === '%PDF-';
-    if (!signatureValid) return errorResponse('INVALID_RECEIPT_CONTENT', 'محتوای فایل با نوع اعلام‌شده مطابقت ندارد.', 400, cors);
+    const { planCode, trackingNumber, receiptMimeType, receiptBytes } = validation.value;
 
     const nowIso = new Date(nowMs).toISOString();
     const { error: userError } = await client.from('users').upsert({
