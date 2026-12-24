@@ -8,6 +8,12 @@ const validFields = {
   receiptMimeType: 'image/png',
 };
 
+function expectErrorCode(input: Record<string, unknown>, code: string) {
+  const result = validatePaymentRequestPayload(input);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.code, code);
+}
+
 function payload(overrides: Record<string, unknown> = {}) {
   return {
     ...validFields,
@@ -31,9 +37,9 @@ describe('Payment request payload validation', () => {
   });
 
   it('rejects malformed plan codes and tracking numbers', () => {
-    assert.equal(validatePaymentRequestPayload(payload({ planCode: '../admin' })).code, 'INVALID_PLAN');
-    assert.equal(validatePaymentRequestPayload(payload({ trackingNumber: '۱۲۳۴' })).code, 'INVALID_TRACKING_NUMBER');
-    assert.equal(validatePaymentRequestPayload(payload({ trackingNumber: 'abc' })).code, 'INVALID_TRACKING_NUMBER');
+    expectErrorCode(payload({ planCode: '../admin' }), 'INVALID_PLAN');
+    expectErrorCode(payload({ trackingNumber: '۱۲۳۴' }), 'INVALID_TRACKING_NUMBER');
+    expectErrorCode(payload({ trackingNumber: 'abc' }), 'INVALID_TRACKING_NUMBER');
   });
 
   it('allows only supported receipt MIME types', () => {
