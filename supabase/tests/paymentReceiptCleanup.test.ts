@@ -59,7 +59,7 @@ describe('cleanup-expired-payment-receipts', () => {
     ]);
     assert.deepEqual(d.removed, [['user-a/approved.jpg', 'user-b/rejected.png']]);
     const body = await response.json() as { data: Record<string, number> };
-    assert.equal(body.data.uniqueFilesDeleted, 2);
+    assert.equal(body.data.uniqueFilesProcessed, 2);
     assert.equal(body.data.databaseRowsDeleted, 0);
   });
 
