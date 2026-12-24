@@ -258,6 +258,66 @@ describe('Subscription domain logic & unconfigured plan prices', () => {
     assert.equal(payload.subscription.paymentReference, 'CURRENT-REF');
     assert.equal(payload.subscription.expirationTimestamp, currentExpiryMs);
   });
+
+  it('switches access to the queued subscription exactly at its start time', () => {
+    const queuedStartMs = Date.UTC(2026, 5, 11, 12, 0, 0);
+    const currentSub: SubscriptionRow = {
+      id: 20,
+      telegram_user_id: 50001,
+      plan_code: 'sub_30d',
+      subscription_type: 'paid',
+      trial_lock: 0,
+      status: 'active',
+      start_at: new Date(queuedStartMs - 30 * DAY_MS).toISOString(),
+      expires_at: new Date(queuedStartMs).toISOString(),
+      payment_reference: 'CURRENT-BOUNDARY-REF',
+    };
+    const queuedSub: SubscriptionRow = {
+      id: 21,
+      telegram_user_id: 50001,
+      plan_code: 'sub_90d',
+      subscription_type: 'paid',
+      trial_lock: 0,
+      status: 'active',
+      start_at: new Date(queuedStartMs).toISOString(),
+      expires_at: new Date(queuedStartMs + 90 * DAY_MS).toISOString(),
+      payment_reference: 'QUEUED-BOUNDARY-REF',
+    };
+
+    const beforeStart = deriveSubscriptionContextPayload({
+      user: { ...BASE_USER, trial_used: true },
+      subscriptions: [queuedSub, currentSub],
+      plans: DEFAULT_PLANS,
+      history: [],
+      nowMs: queuedStartMs - 1,
+    });
+    assert.equal(beforeStart.subscription.authorized, true);
+    assert.equal(beforeStart.subscription.paymentReference, 'CURRENT-BOUNDARY-REF');
+    assert.equal(beforeStart.subscription.expirationTimestamp, queuedStartMs);
+
+    const exactlyAtStart = deriveSubscriptionContextPayload({
+      user: { ...BASE_USER, trial_used: true },
+      subscriptions: [queuedSub, currentSub],
+      plans: DEFAULT_PLANS,
+      history: [],
+      nowMs: queuedStartMs,
+    });
+    assert.equal(exactlyAtStart.subscription.authorized, true);
+    assert.equal(exactlyAtStart.subscription.status, 'active');
+    assert.equal(exactlyAtStart.subscription.paymentReference, 'QUEUED-BOUNDARY-REF');
+    assert.equal(exactlyAtStart.subscription.startTimestamp, queuedStartMs);
+    assert.equal(exactlyAtStart.subscription.expirationTimestamp, queuedStartMs + 90 * DAY_MS);
+
+    const afterStart = deriveSubscriptionContextPayload({
+      user: { ...BASE_USER, trial_used: true },
+      subscriptions: [queuedSub, currentSub],
+      plans: DEFAULT_PLANS,
+      history: [],
+      nowMs: queuedStartMs + 1,
+    });
+    assert.equal(afterStart.subscription.authorized, true);
+    assert.equal(afterStart.subscription.paymentReference, 'QUEUED-BOUNDARY-REF');
+  });
 });
 
 describe('PostgreSQL RPC error mapping & admin input validation', () => {
