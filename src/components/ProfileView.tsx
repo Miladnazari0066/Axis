@@ -120,7 +120,7 @@ export function ProfileView() {
     }
   };
 
-  const isAdmin = user?.telegramUserId === 1908059633;
+  const isAdmin = user?.isAdmin === true;
 
   const loadAdminRequests = async () => {
     setAdminBusy(true);
@@ -194,11 +194,11 @@ export function ProfileView() {
           <>
             <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-slate-500 dark:text-slate-400">وضعیت</span>
-              <span className="text-sm font-bold text-emerald-600">{current.status === 'trial' ? 'اشتراک آزمایشی فعال' : current.status === 'active' ? 'اشتراک فعال' : current.status === 'expired' ? 'منقضی‌شده' : current.status === 'revoked' ? 'لغوشده' : 'بدون اشتراک'}</span>
+              <span className="text-sm font-bold text-emerald-600">{isAdmin ? 'دسترسی دائمی مدیر' : current.status === 'trial' ? 'اشتراک آزمایشی فعال' : current.status === 'active' ? 'اشتراک فعال' : current.status === 'expired' ? 'منقضی‌شده' : current.status === 'revoked' ? 'لغوشده' : 'بدون اشتراک'}</span>
             </div>
             <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-slate-500 dark:text-slate-400">طرح</span>
-              <span className="text-sm font-bold text-slate-900 dark:text-white">{current.subscriptionType === 'trial' ? 'اشتراک آزمایشی ۷ روزه' : current.planName ?? '—'}</span>
+              <span className="text-sm font-bold text-slate-900 dark:text-white">{isAdmin ? 'رایگان و بدون تاریخ انقضا' : current.subscriptionType === 'trial' ? 'اشتراک آزمایشی ۷ روزه' : current.planName ?? '—'}</span>
             </div>
             {current.startTimestamp !== null && <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-slate-500 dark:text-slate-400">شروع اشتراک</span>
@@ -222,40 +222,42 @@ export function ProfileView() {
         {refreshMessage && <p role="status" aria-live="polite" className="text-xs leading-6 text-slate-500 dark:text-slate-400">{refreshMessage}</p>}
       </section>
 
-      <section className="clay-card p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <ShoppingBag className="w-5 h-5 text-violet-600" />
-          <h2 className="font-extrabold text-slate-900 dark:text-white">خرید یا تمدید اشتراک</h2>
-        </div>
-        <p className="text-xs leading-6 text-slate-500 dark:text-slate-400">طرح را انتخاب کنید و اطلاعات پرداخت را ثبت کنید. اشتراک فعلی تا زمان تأیید پرداخت توسط ادمین تغییری نمی‌کند.</p>
-        {paidPlans.length ? <>
-          <div className="space-y-2">
-            {paidPlans.map(plan => (
-              <button key={plan.code} type="button" aria-pressed={chosenPlan?.code === plan.code} onClick={() => setSelectedPlan(plan.code)}
-                className={`w-full clay-row rounded-xl p-3 flex items-center justify-between gap-3 text-right border-2 ${chosenPlan?.code === plan.code ? 'border-violet-500 bg-violet-50/60 dark:bg-violet-950/30' : 'border-transparent'}`}>
-                <span>
-                  <strong className="block text-sm text-slate-900 dark:text-white">{plan.name}</strong>
-                  <span className="text-xs text-slate-500">{plan.durationDays} روز · {plan.description}</span>
-                </span>
-                <strong className="text-sm text-violet-700 dark:text-violet-300 whitespace-nowrap">{formatPrice(plan.priceToman)}</strong>
-              </button>
-            ))}
-          </div>
-          {remainingMs > 0 && <div className="rounded-xl border border-amber-400/50 bg-amber-50 dark:bg-amber-950/20 p-3 text-xs leading-6 text-amber-800 dark:text-amber-200">
-            هشدار: اشتراک فعلی شما {remainingText} اعتبار دارد. در صورت تأیید خرید جدید، زمان باقی‌مانده حذف می‌شود و اشتراک جدید از زمان تأیید ادمین شروع خواهد شد.
-          </div>}
-          <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">شماره پیگیری بانکی
-            <input value={trackingNumber} onChange={event => setTrackingNumber(event.target.value)} maxLength={64} placeholder="شماره پیگیری پرداخت" className="mt-2 w-full clay-row rounded-xl p-3 bg-transparent text-sm" />
-          </label>
-          <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">تصویر یا PDF رسید (حداکثر ۵ مگابایت)
-            <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={event => { const file = event.target.files?.[0] ?? null; setReceiptFile(file); setPaymentMessage(''); }} className="mt-2 block w-full text-xs" />
-          </label>
-          <button type="button" onClick={() => void submitPayment()} disabled={paymentBusy || !chosenPlan} className="w-full clay-btn-violet rounded-xl py-3 font-bold disabled:opacity-50">
-            {paymentBusy ? 'در حال ثبت درخواست...' : `ثبت درخواست خرید · ${chosenPlan ? formatPrice(chosenPlan.priceToman) : ''}`}
-          </button>
-        </> : <p className="text-sm text-slate-500">در حال حاضر طرح قابل خریدی از سرور دریافت نشد.</p>}
-        {paymentMessage && <p role="status" aria-live="polite" className="text-xs leading-6 text-slate-600 dark:text-slate-300">{paymentMessage}</p>}
-      </section>
+      {!isAdmin && (
+              <section className="clay-card p-5 space-y-4">
+                <div className="flex items-center gap-2">
+                  <ShoppingBag className="w-5 h-5 text-violet-600" />
+                  <h2 className="font-extrabold text-slate-900 dark:text-white">خرید یا تمدید اشتراک</h2>
+                </div>
+                <p className="text-xs leading-6 text-slate-500 dark:text-slate-400">طرح را انتخاب کنید و اطلاعات پرداخت را ثبت کنید. اشتراک فعلی تا زمان تأیید پرداخت توسط ادمین تغییری نمی‌کند.</p>
+                {paidPlans.length ? <>
+                  <div className="space-y-2">
+                    {paidPlans.map(plan => (
+                      <button key={plan.code} type="button" aria-pressed={chosenPlan?.code === plan.code} onClick={() => setSelectedPlan(plan.code)}
+                        className={`w-full clay-row rounded-xl p-3 flex items-center justify-between gap-3 text-right border-2 ${chosenPlan?.code === plan.code ? 'border-violet-500 bg-violet-50/60 dark:bg-violet-950/30' : 'border-transparent'}`}>
+                        <span>
+                          <strong className="block text-sm text-slate-900 dark:text-white">{plan.name}</strong>
+                          <span className="text-xs text-slate-500">{plan.durationDays} روز · {plan.description}</span>
+                        </span>
+                        <strong className="text-sm text-violet-700 dark:text-violet-300 whitespace-nowrap">{formatPrice(plan.priceToman)}</strong>
+                      </button>
+                    ))}
+                  </div>
+                  {remainingMs > 0 && <div className="rounded-xl border border-amber-400/50 bg-amber-50 dark:bg-amber-950/20 p-3 text-xs leading-6 text-amber-800 dark:text-amber-200">
+                    هشدار: اشتراک فعلی شما {remainingText} اعتبار دارد. در صورت تأیید خرید جدید، زمان باقی‌مانده حذف می‌شود و اشتراک جدید از زمان تأیید ادمین شروع خواهد شد.
+                  </div>}
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">شماره پیگیری بانکی
+                    <input value={trackingNumber} onChange={event => setTrackingNumber(event.target.value)} maxLength={64} placeholder="شماره پیگیری پرداخت" className="mt-2 w-full clay-row rounded-xl p-3 bg-transparent text-sm" />
+                  </label>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">تصویر یا PDF رسید (حداکثر ۵ مگابایت)
+                    <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={event => { const file = event.target.files?.[0] ?? null; setReceiptFile(file); setPaymentMessage(''); }} className="mt-2 block w-full text-xs" />
+                  </label>
+                  <button type="button" onClick={() => void submitPayment()} disabled={paymentBusy || !chosenPlan} className="w-full clay-btn-violet rounded-xl py-3 font-bold disabled:opacity-50">
+                    {paymentBusy ? 'در حال ثبت درخواست...' : `ثبت درخواست خرید · ${chosenPlan ? formatPrice(chosenPlan.priceToman) : ''}`}
+                  </button>
+                </> : <p className="text-sm text-slate-500">در حال حاضر طرح قابل خریدی از سرور دریافت نشد.</p>}
+                {paymentMessage && <p role="status" aria-live="polite" className="text-xs leading-6 text-slate-600 dark:text-slate-300">{paymentMessage}</p>}
+              </section>
+      )}
 
       {isAdmin && <section className="clay-card p-5 space-y-4 border-2 border-violet-400/40">
         <div className="flex items-center justify-between gap-3">
