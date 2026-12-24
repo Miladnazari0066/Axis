@@ -161,7 +161,7 @@ export default function App() {
       });
     }, 900);
     return () => window.clearTimeout(timeoutId);
-  }, [data, financeReady, showToast]);
+  }, [data, financeReady, financeSyncEnabled, showToast]);
 
   const getDurationForMode = useCallback(
     (mode: TimerMode, settings: TimerSettings) => {
