@@ -39,7 +39,7 @@ function makeEnv(values: Record<string, string | undefined>): EnvReader {
 function makeFullTestEnv(overrides: Record<string, string | undefined> = {}): EnvReader {
   return makeEnv({
     SUPABASE_URL: 'http://127.0.0.1:54321',
-    SUPABASE_SERVICE_ROLE_KEY: 'synthetic-local-service-role-key',
+    AXIS_SERVICE_ROLE_KEY: 'synthetic-local-service-role-key',
     TELEGRAM_BOT_TOKEN: SYNTHETIC_BOT_TOKEN,
     ADMIN_TELEGRAM_IDS: String(SYNTHETIC_ADMIN_ID),
     CRON_SECRET: SYNTHETIC_CRON_SECRET,
@@ -87,7 +87,7 @@ describe('Runtime missing/placeholder configuration reporting across all Edge Fu
     const store = new InMemorySubscriptionStore(() => nowMs);
     const unsetEnv = makeEnv({
       SUPABASE_URL: 'https://your-project-ref.supabase.co',
-      SUPABASE_SERVICE_ROLE_KEY: '',
+      AXIS_SERVICE_ROLE_KEY: '',
       TELEGRAM_BOT_TOKEN: 'REPLACE_ME',
       ADMIN_TELEGRAM_IDS: '',
       CRON_SECRET: 'MY_CRON_SECRET',
@@ -99,7 +99,7 @@ describe('Runtime missing/placeholder configuration reporting across all Edge Fu
 
     const forbiddenPublicTokens = [
       'SUPABASE_URL',
-      'SUPABASE_SERVICE_ROLE_KEY',
+      'AXIS_SERVICE_ROLE_KEY',
       'TELEGRAM_BOT_TOKEN',
       'ADMIN_TELEGRAM_IDS',
       'CRON_SECRET',
@@ -175,7 +175,7 @@ describe('Runtime missing/placeholder configuration reporting across all Edge Fu
     assert.equal(serverLogs[0].details.endpoint, 'subscription-status');
     assert.deepEqual(
       [...(serverLogs[0].details.missingConfig as string[])].sort(),
-      ['SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_URL', 'TELEGRAM_BOT_TOKEN']
+      ['AXIS_SERVICE_ROLE_KEY', 'SUPABASE_URL', 'TELEGRAM_BOT_TOKEN']
     );
 
     assert.equal(serverLogs[1].event, 'backend_missing_config');
