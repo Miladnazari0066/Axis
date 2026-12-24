@@ -243,3 +243,60 @@ BEGIN
   RAISE NOTICE 'INTEGRATION_OK: pending uniqueness, tracking uniqueness, and slot reopening after rejection';
 END;
 $$;
+
+
+-- PRIVILEGE BOUNDARY: service_role can perform Edge Function CRUD, while browser
+-- roles have no direct table or sequence access. RLS remains enabled.
+DO $$
+DECLARE
+  v_table RECORD;
+  v_sequence RECORD;
+BEGIN
+  FOR v_table IN
+    SELECT unnest(ARRAY[
+      'users',
+      'subscription_plans',
+      'payment_requests',
+      'subscriptions',
+      'subscription_history',
+      'admin_audit_logs',
+      'rate_limit_buckets',
+      'admin_request_replays'
+    ]) AS table_name
+  LOOP
+    IF NOT has_table_privilege('service_role', 'public.' || v_table.table_name, 'SELECT')
+       OR NOT has_table_privilege('service_role', 'public.' || v_table.table_name, 'INSERT')
+       OR NOT has_table_privilege('service_role', 'public.' || v_table.table_name, 'UPDATE')
+       OR NOT has_table_privilege('service_role', 'public.' || v_table.table_name, 'DELETE') THEN
+      RAISE EXCEPTION 'INTEGRATION_FAIL: service_role CRUD privileges missing on %', v_table.table_name;
+    END IF;
+
+    IF has_table_privilege('anon', 'public.' || v_table.table_name, 'SELECT')
+       OR has_table_privilege('anon', 'public.' || v_table.table_name, 'INSERT')
+       OR has_table_privilege('authenticated', 'public.' || v_table.table_name, 'SELECT')
+       OR has_table_privilege('authenticated', 'public.' || v_table.table_name, 'INSERT') THEN
+      RAISE EXCEPTION 'INTEGRATION_FAIL: browser table privileges unexpectedly granted on %', v_table.table_name;
+    END IF;
+
+    IF NOT (SELECT relrowsecurity FROM pg_class
+            WHERE oid = ('public.' || quote_ident(v_table.table_name))::regclass) THEN
+      RAISE EXCEPTION 'INTEGRATION_FAIL: RLS disabled on %', v_table.table_name;
+    END IF;
+  END LOOP;
+
+  FOR v_sequence IN
+    SELECT c.oid::regclass AS sequence_name
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public' AND c.relkind = 'S'
+  LOOP
+    IF NOT has_sequence_privilege('service_role', v_sequence.sequence_name, 'USAGE')
+       OR has_sequence_privilege('anon', v_sequence.sequence_name, 'USAGE')
+       OR has_sequence_privilege('authenticated', v_sequence.sequence_name, 'USAGE') THEN
+      RAISE EXCEPTION 'INTEGRATION_FAIL: sequence privilege boundary incorrect for %', v_sequence.sequence_name;
+    END IF;
+  END LOOP;
+
+  RAISE NOTICE 'INTEGRATION_OK: service_role CRUD and sequence privileges; browser roles denied';
+END;
+$$;
