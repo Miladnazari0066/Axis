@@ -75,19 +75,8 @@ import { extractClientIp, hashRateLimitIdentifier } from './rateLimit.ts';
 import { extractRawInitDataFromRequest, TelegramAuthError, verifyTelegramInitData } from './telegramAuth.ts';
 import { createSupabaseAdminClient, denoEnvReader } from './supabaseAdmin.ts';
 import { validatePaymentRequestPayload } from './paymentValidation.ts';
+import { paymentHandlerKnownErrorResponse } from './paymentHandlerErrors.ts';
 
-export function paymentHandlerKnownErrorResponse(
-  err: unknown,
-  cors: Record<string, string>
-): Response | null {
-  if (err instanceof MissingConfigError) {
-    return errorResponse(err.code, err.publicMessage, err.status, cors);
-  }
-  if (err instanceof TelegramAuthError) {
-    return errorResponse(err.code, err.message, err.status, cors);
-  }
-  return null;
-}
 
 async function parseBody(req: Request): Promise<Record<string, unknown> | null> {
   try {
