@@ -2,6 +2,11 @@ name: Deploy Supabase Edge Functions
 
 on:
   workflow_dispatch:
+    inputs:
+      functions:
+        description: "Comma-separated allowlisted function names to deploy (for example: subscription-status,verify-access,activate-trial)"
+        required: true
+        type: string
   push:
     branches:
       - supabase-migration
@@ -15,10 +20,9 @@ concurrency:
 
 jobs:
   deploy:
-    # Targeted staging deployment: [deploy-cleanup-only] deploys only receipt cleanup.
-    # A normal push must never deploy production functions. Deployment is enabled
-    # only by an explicitly marked commit or a manual workflow dispatch.
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[deploy-edge-functions]')
+    # Production Supabase deployments are manual only and require an explicit
+    # comma-separated list. Pushes to this branch can never deploy functions.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -29,6 +33,64 @@ jobs:
         uses: supabase/setup-cli@v1
         with:
           version: latest
+
+      - name: Validate selected functions
+        env:
+          REQUESTED_FUNCTIONS: ${{ inputs.functions }}
+        run: |
+          set -euo pipefail
+
+          allowed_functions=(
+            verify-telegram-auth
+            subscription-status
+            activate-trial
+            verify-access
+            admin-activate-subscription
+            expire-subscriptions
+            create-payment-request
+            admin-reject-payment-request
+            admin-list-payment-requests
+            cleanup-expired-payment-receipts
+          )
+
+          IFS=',' read -r -a requested_functions <<< "$REQUESTED_FUNCTIONS"
+          if [ "${#requested_functions[@]}" -eq 0 ]; then
+            echo "::error::Select at least one Edge Function."
+            exit 1
+          fi
+
+          declare -A seen=()
+          for function in "${requested_functions[@]}"; do
+            function="${function//[[:space:]]/}"
+            if [ -z "$function" ]; then
+              echo "::error::The function list contains an empty entry."
+              exit 1
+            fi
+
+            allowed=false
+            for candidate in "${allowed_functions[@]}"; do
+              if [ "$function" = "$candidate" ]; then
+                allowed=true
+                break
+              fi
+            done
+            if [ "$allowed" != true ]; then
+              echo "::error::Function '$function' is not allowlisted."
+              exit 1
+            fi
+
+            if [[ -n "${seen[$function]+x}" ]]; then
+              echo "::error::Function '$function' was selected more than once."
+              exit 1
+            fi
+            seen[$function]=1
+          done
+
+          printf '%s\n' "${requested_functions[@]}" > /tmp/selected-functions.txt
+          while IFS= read -r function; do
+            function="${function//[[:space:]]/}"
+            echo "Validated selection: $function"
+          done < /tmp/selected-functions.txt
 
       - name: Verify deployment credential
         env:
@@ -42,33 +104,18 @@ jobs:
       - name: Deploy selected Edge Functions
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          GITHUB_EVENT_HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          REQUESTED_FUNCTIONS: ${{ inputs.functions }}
         run: |
           set -euo pipefail
-          if [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" == *"[deploy-cleanup-only]"* ]]; then
-            functions=(cleanup-expired-payment-receipts)
-          else
-            functions=(
-              verify-telegram-auth
-              subscription-status
-              activate-trial
-              verify-access
-              admin-activate-subscription
-              expire-subscriptions
-              create-payment-request
-              admin-reject-payment-request
-              admin-list-payment-requests
-              cleanup-expired-payment-receipts
-            )
-          fi
-          for function in "${functions[@]}"
-          do
-            echo "Deploying $function..."
+          IFS=',' read -r -a functions <<< "$REQUESTED_FUNCTIONS"
+          for function in "${functions[@]}"; do
+            function="${function//[[:space:]]/}"
+            echo "Deploying explicitly selected function: $function"
             supabase functions deploy "$function" --project-ref vjktshaoslpzsyflnhpw --yes
           done
 
   test:
-    # Tests run on every push to this staging branch; this job never deploys.
+    # Tests run on every push to this branch; this job never deploys.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
