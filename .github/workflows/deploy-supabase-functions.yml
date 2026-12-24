@@ -38,7 +38,7 @@ jobs:
             exit 1
           fi
 
-      - name: Deploy all nine Edge Functions
+      - name: Deploy all ten Edge Functions
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
@@ -52,7 +52,8 @@ jobs:
             expire-subscriptions \
             create-payment-request \
             admin-reject-payment-request \
-            admin-list-payment-requests
+            admin-list-payment-requests \\
+            cleanup-expired-payment-receipts
           do
             echo "Deploying $function..."
             supabase functions deploy "$function" --project-ref vjktshaoslpzsyflnhpw --yes
