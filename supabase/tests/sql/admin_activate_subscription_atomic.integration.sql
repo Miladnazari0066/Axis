@@ -101,3 +101,78 @@ BEGIN
   RAISE NOTICE 'INTEGRATION_OK: extend, queue, and payment-backed replace passed';
 END;
 $$;
+
+-- REJECT: a pending request becomes rejected atomically, is audited, and
+-- must not create or alter any subscription for the user.
+DO $$
+DECLARE
+  v_user BIGINT := 990000004;
+  v_admin BIGINT := 1908059633;
+  v_payment_id BIGINT;
+  v_existing_sub_id BIGINT;
+  v_existing_expiry TIMESTAMPTZ;
+  v_result RECORD;
+  v_payment_status TEXT;
+  v_subscription_count INTEGER;
+  v_audit_count INTEGER;
+  v_duplicate_rejected BOOLEAN := FALSE;
+BEGIN
+  INSERT INTO public.users (telegram_user_id) VALUES (v_user);
+  INSERT INTO public.subscriptions (
+    telegram_user_id, plan_code, subscription_type, trial_lock, status,
+    start_at, expires_at
+  ) VALUES (
+    v_user, 'sub_90d', 'paid', 0, 'active',
+    NOW() - INTERVAL '5 days', NOW() + INTERVAL '25 days'
+  ) RETURNING id, expires_at INTO v_existing_sub_id, v_existing_expiry;
+
+  INSERT INTO public.payment_requests (
+    telegram_user_id, plan_code, amount_toman, tracking_number, status
+  ) VALUES (
+    v_user, 'sub_180d', 149000, 'it-reject-' || v_user::TEXT, 'pending'
+  ) RETURNING id INTO v_payment_id;
+
+  SELECT * INTO v_result
+  FROM public.reject_payment_request_atomic(
+    v_payment_id, v_admin, 'integration rejection test'
+  );
+
+  SELECT status INTO v_payment_status
+  FROM public.payment_requests WHERE id = v_payment_id;
+  SELECT COUNT(*) INTO v_subscription_count
+  FROM public.subscriptions WHERE telegram_user_id = v_user;
+  SELECT COUNT(*) INTO v_audit_count
+  FROM public.admin_audit_logs
+  WHERE command = 'admin_reject_payment_request'
+    AND target_telegram_id = v_user
+    AND arguments_json->>'payment_request_id' = v_payment_id::TEXT;
+
+  IF v_result.payment_status <> 'rejected'
+     OR v_result.target_telegram_user_id <> v_user
+     OR v_payment_status <> 'rejected'
+     OR v_subscription_count <> 1
+     OR NOT EXISTS (
+       SELECT 1 FROM public.subscriptions
+       WHERE id = v_existing_sub_id
+         AND status = 'active'
+         AND expires_at = v_existing_expiry
+     )
+     OR v_audit_count <> 1 THEN
+    RAISE EXCEPTION 'INTEGRATION_FAIL: rejection changed access, missed audit, or returned wrong status';
+  END IF;
+
+  BEGIN
+    PERFORM * FROM public.reject_payment_request_atomic(
+      v_payment_id, v_admin, 'duplicate rejection'
+    );
+  EXCEPTION WHEN unique_violation THEN
+    v_duplicate_rejected := TRUE;
+  END;
+
+  IF NOT v_duplicate_rejected THEN
+    RAISE EXCEPTION 'INTEGRATION_FAIL: already processed payment was rejected twice';
+  END IF;
+
+  RAISE NOTICE 'INTEGRATION_OK: rejected payment remains unactivated, preserves existing access, and cannot be processed twice';
+END;
+$$;
