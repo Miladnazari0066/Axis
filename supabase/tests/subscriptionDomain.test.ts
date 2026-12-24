@@ -168,6 +168,77 @@ describe('Subscription domain logic & unconfigured plan prices', () => {
     assert.equal(payload.subscription.paymentReference, 'REF-12345');
     assert.equal(payload.subscription.trialEligible, false);
   });
+
+  it('does not authorize a queued subscription before its start time', () => {
+    const nowMs = Date.UTC(2026, 5, 1, 12, 0, 0);
+    const queuedStartMs = nowMs + 30 * DAY_MS;
+    const queuedSub: SubscriptionRow = {
+      id: 11,
+      telegram_user_id: 50001,
+      plan_code: 'sub_30d',
+      subscription_type: 'paid',
+      trial_lock: 0,
+      status: 'active',
+      start_at: new Date(queuedStartMs).toISOString(),
+      expires_at: new Date(queuedStartMs + 30 * DAY_MS).toISOString(),
+      payment_reference: 'QUEUED-REF',
+    };
+
+    const payload = deriveSubscriptionContextPayload({
+      user: { ...BASE_USER, trial_used: true },
+      subscriptions: [queuedSub],
+      plans: DEFAULT_PLANS,
+      history: [],
+      nowMs,
+    });
+
+    assert.equal(payload.subscription.authorized, false);
+    assert.equal(payload.subscription.status, 'expired');
+    assert.equal(payload.subscription.remainingDays, 0);
+    assert.equal(payload.subscription.startTimestamp, queuedStartMs);
+  });
+
+  it('keeps the current subscription authorized while a later paid subscription is queued', () => {
+    const nowMs = Date.UTC(2026, 5, 1, 12, 0, 0);
+    const currentStartMs = nowMs - DAY_MS;
+    const currentExpiryMs = nowMs + 10 * DAY_MS;
+    const queuedStartMs = currentExpiryMs;
+    const currentSub: SubscriptionRow = {
+      id: 12,
+      telegram_user_id: 50001,
+      plan_code: 'sub_30d',
+      subscription_type: 'paid',
+      trial_lock: 0,
+      status: 'active',
+      start_at: new Date(currentStartMs).toISOString(),
+      expires_at: new Date(currentExpiryMs).toISOString(),
+      payment_reference: 'CURRENT-REF',
+    };
+    const queuedSub: SubscriptionRow = {
+      id: 13,
+      telegram_user_id: 50001,
+      plan_code: 'sub_90d',
+      subscription_type: 'paid',
+      trial_lock: 0,
+      status: 'active',
+      start_at: new Date(queuedStartMs).toISOString(),
+      expires_at: new Date(queuedStartMs + 90 * DAY_MS).toISOString(),
+      payment_reference: 'QUEUED-REF',
+    };
+
+    const payload = deriveSubscriptionContextPayload({
+      user: { ...BASE_USER, trial_used: true },
+      subscriptions: [queuedSub, currentSub],
+      plans: DEFAULT_PLANS,
+      history: [],
+      nowMs,
+    });
+
+    assert.equal(payload.subscription.authorized, true);
+    assert.equal(payload.subscription.status, 'active');
+    assert.equal(payload.subscription.paymentReference, 'CURRENT-REF');
+    assert.equal(payload.subscription.expirationTimestamp, currentExpiryMs);
+  });
 });
 
 describe('PostgreSQL RPC error mapping & admin input validation', () => {
