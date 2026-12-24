@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   deploy:
+    # Targeted staging deployment: [deploy-cleanup-only] deploys only receipt cleanup.
     # A normal push must never deploy production functions. Deployment is enabled
     # only by an explicitly marked commit or a manual workflow dispatch.
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[deploy-edge-functions]')
