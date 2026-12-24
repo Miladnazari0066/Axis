@@ -6,6 +6,22 @@ import { adminApprovePaymentRequest, adminRejectPaymentRequest, createPaymentReq
 
 interface Props { children: ReactNode }
 
+// UI-only visibility hint. The Edge Function independently verifies signed Telegram initData
+// and the server-side admin allowlist; this client check is never an authorization boundary.
+const ADMIN_TELEGRAM_IDS = new Set([1908059633]);
+
+function isAdminTelegramUser(): boolean {
+  try {
+    const initData = getTelegramInitData();
+    const rawUser = new URLSearchParams(initData).get('user');
+    if (!rawUser) return false;
+    const user = JSON.parse(rawUser) as { id?: unknown };
+    return typeof user.id === 'number' && ADMIN_TELEGRAM_IDS.has(user.id);
+  } catch {
+    return false;
+  }
+}
+
 function formatPrice(value: number | null): string {
   if (value === null) return 'قیمت به‌زودی اعلام می‌شود';
   if (value === 0) return 'رایگان';
@@ -14,6 +30,7 @@ function formatPrice(value: number | null): string {
 
 export function SubscriptionGate({ children }: Props) {
   const subscription = useSubscription(false);
+  const showAdminControls = isAdminTelegramUser();
   const [authorized, setAuthorized] = useState(false);
   const [checking, setChecking] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -240,26 +257,28 @@ export function SubscriptionGate({ children }: Props) {
         {paymentMessage && <p role="status" className="text-xs leading-6 text-slate-600 dark:text-slate-300">{paymentMessage}</p>}
       </section>}
 
-      <section className="border-t border-slate-200 dark:border-slate-700 pt-4 space-y-3">
-        <button type="button" onClick={() => adminOpen ? setAdminOpen(false) : void loadAdminQueue()} disabled={adminBusy}
-          className="w-full clay-row rounded-2xl py-3 font-bold text-sm disabled:opacity-50">
-          {adminBusy ? 'در حال بررسی...' : adminOpen ? 'بستن پنل مدیریت' : 'ورود به صف بررسی ادمین'}
-        </button>
-        {adminMessage && <p role="status" className="text-xs leading-6 text-slate-600 dark:text-slate-300">{adminMessage}</p>}
-        {adminOpen && <div className="space-y-3">
-          <div className="flex items-center justify-between"><h3 className="font-bold text-sm">درخواست‌های در انتظار ({paymentQueue.length})</h3><button type="button" onClick={() => void loadAdminQueue()} className="text-xs text-violet-600">بروزرسانی</button></div>
-          {paymentQueue.length === 0 && <p className="text-xs text-slate-500">درخواست پرداختی در انتظار بررسی نیست.</p>}
-          {paymentQueue.map(item => <article key={item.id} className="clay-row rounded-xl p-3 space-y-2">
-            <div className="flex justify-between gap-2 text-sm"><strong>#{item.id} · {item.planCode}</strong><strong>{formatPrice(item.amountToman)}</strong></div>
-            <p className="text-xs text-slate-500">کاربر: {item.telegramUserId} · پیگیری: {item.trackingNumber}</p>
-            {item.receiptUrl ? <a href={item.receiptUrl} target="_blank" rel="noreferrer" className="inline-block text-xs text-violet-600 underline">مشاهده رسید (لینک ۵ دقیقه‌ای)</a> : <p className="text-[11px] text-rose-500">رسید در دسترس نیست</p>}
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" disabled={adminBusy} onClick={() => void approvePayment(item)} className="rounded-xl py-2 bg-emerald-600 text-white text-xs font-bold disabled:opacity-50">تأیید و فعال‌سازی</button>
-              <button type="button" disabled={adminBusy} onClick={() => void rejectPayment(item)} className="rounded-xl py-2 bg-rose-600 text-white text-xs font-bold disabled:opacity-50">رد درخواست</button>
-            </div>
-          </article>)}
-        </div>}
-      </section>
+      {showAdminControls && (
+        <section className="border-t border-slate-200 dark:border-slate-700 pt-4 space-y-3">
+                <button type="button" onClick={() => adminOpen ? setAdminOpen(false) : void loadAdminQueue()} disabled={adminBusy}
+                  className="w-full clay-row rounded-2xl py-3 font-bold text-sm disabled:opacity-50">
+                  {adminBusy ? 'در حال بررسی...' : adminOpen ? 'بستن پنل مدیریت' : 'ورود به صف بررسی ادمین'}
+                </button>
+                {adminMessage && <p role="status" className="text-xs leading-6 text-slate-600 dark:text-slate-300">{adminMessage}</p>}
+                {adminOpen && <div className="space-y-3">
+                  <div className="flex items-center justify-between"><h3 className="font-bold text-sm">درخواست‌های در انتظار ({paymentQueue.length})</h3><button type="button" onClick={() => void loadAdminQueue()} className="text-xs text-violet-600">بروزرسانی</button></div>
+                  {paymentQueue.length === 0 && <p className="text-xs text-slate-500">درخواست پرداختی در انتظار بررسی نیست.</p>}
+                  {paymentQueue.map(item => <article key={item.id} className="clay-row rounded-xl p-3 space-y-2">
+                    <div className="flex justify-between gap-2 text-sm"><strong>#{item.id} · {item.planCode}</strong><strong>{formatPrice(item.amountToman)}</strong></div>
+                    <p className="text-xs text-slate-500">کاربر: {item.telegramUserId} · پیگیری: {item.trackingNumber}</p>
+                    {item.receiptUrl ? <a href={item.receiptUrl} target="_blank" rel="noreferrer" className="inline-block text-xs text-violet-600 underline">مشاهده رسید (لینک ۵ دقیقه‌ای)</a> : <p className="text-[11px] text-rose-500">رسید در دسترس نیست</p>}
+                    <div className="grid grid-cols-2 gap-2">
+                      <button type="button" disabled={adminBusy} onClick={() => void approvePayment(item)} className="rounded-xl py-2 bg-emerald-600 text-white text-xs font-bold disabled:opacity-50">تأیید و فعال‌سازی</button>
+                      <button type="button" disabled={adminBusy} onClick={() => void rejectPayment(item)} className="rounded-xl py-2 bg-rose-600 text-white text-xs font-bold disabled:opacity-50">رد درخواست</button>
+                    </div>
+                  </article>)}
+                </div>}
+              </section>
+      )}
 
       {subscription.context?.subscription.status === 'active' || subscription.context?.subscription.status === 'trial' ? (
         <div className="text-sm text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
