@@ -176,3 +176,70 @@ BEGIN
   RAISE NOTICE 'INTEGRATION_OK: rejected payment remains unactivated, preserves existing access, and cannot be processed twice';
 END;
 $$;
+
+-- PAYMENT REQUEST GUARDS: one pending request per user, while a new request
+-- is allowed after the previous one is rejected. Tracking numbers stay unique.
+DO $$
+DECLARE
+  v_user BIGINT := 990000005;
+  v_other_user BIGINT := 990000006;
+  v_admin BIGINT := 1908059633;
+  v_first_payment_id BIGINT;
+  v_duplicate_pending_blocked BOOLEAN := FALSE;
+  v_duplicate_tracking_blocked BOOLEAN := FALSE;
+BEGIN
+  INSERT INTO public.users (telegram_user_id)
+  VALUES (v_user), (v_other_user);
+
+  INSERT INTO public.payment_requests (
+    telegram_user_id, plan_code, amount_toman, tracking_number, status
+  ) VALUES (
+    v_user, 'sub_180d', 149000, 'it-unique-track-' || v_user::TEXT, 'pending'
+  ) RETURNING id INTO v_first_payment_id;
+
+  BEGIN
+    INSERT INTO public.payment_requests (
+      telegram_user_id, plan_code, amount_toman, tracking_number, status
+    ) VALUES (
+      v_user, 'sub_90d', 99000, 'it-second-pending-' || v_user::TEXT, 'pending'
+    );
+  EXCEPTION WHEN unique_violation THEN
+    v_duplicate_pending_blocked := TRUE;
+  END;
+
+  IF NOT v_duplicate_pending_blocked THEN
+    RAISE EXCEPTION 'INTEGRATION_FAIL: multiple pending payment requests allowed for one user';
+  END IF;
+
+  BEGIN
+    INSERT INTO public.payment_requests (
+      telegram_user_id, plan_code, amount_toman, tracking_number, status
+    ) VALUES (
+      v_other_user, 'sub_90d', 99000, 'it-unique-track-' || v_user::TEXT, 'pending'
+    );
+  EXCEPTION WHEN unique_violation THEN
+    v_duplicate_tracking_blocked := TRUE;
+  END;
+
+  IF NOT v_duplicate_tracking_blocked THEN
+    RAISE EXCEPTION 'INTEGRATION_FAIL: duplicate tracking number was accepted';
+  END IF;
+
+  PERFORM * FROM public.reject_payment_request_atomic(
+    v_first_payment_id, v_admin, 'release pending slot for integration test'
+  );
+
+  INSERT INTO public.payment_requests (
+    telegram_user_id, plan_code, amount_toman, tracking_number, status
+  ) VALUES (
+    v_user, 'sub_90d', 99000, 'it-after-rejection-' || v_user::TEXT, 'pending'
+  );
+
+  IF (SELECT COUNT(*) FROM public.payment_requests
+      WHERE telegram_user_id = v_user AND status = 'pending') <> 1 THEN
+    RAISE EXCEPTION 'INTEGRATION_FAIL: pending slot did not reopen after rejection';
+  END IF;
+
+  RAISE NOTICE 'INTEGRATION_OK: pending uniqueness, tracking uniqueness, and slot reopening after rejection';
+END;
+$$;
