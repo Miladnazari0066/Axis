@@ -73,7 +73,7 @@ export async function handleCleanupExpiredPaymentReceipts(
         checkedAt: nowMs,
         eligibleApprovedCount: approved.length,
         eligibleRejectedCount: rejected.length,
-        uniqueFilesDeleted: uniquePaths.length,
+        uniqueFilesProcessed: uniquePaths.length,
         databaseRowsDeleted: 0,
       },
     }, 200, corsHeaders);
