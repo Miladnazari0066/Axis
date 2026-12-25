@@ -633,3 +633,75 @@ body {
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; }
 }
+
+
+/* AXIS visual refinement — mobile-first hierarchy and accessible interactions */
+.axis-page-view { direction:rtl; }
+.axis-page-view > section,
+.axis-page-view > .clay-card { min-width:0; }
+.axis-page-view h2 { letter-spacing:-.025em; }
+.axis-page-view input:not([type="file"]),
+.axis-page-view select,
+.axis-page-view textarea {
+  border-radius:16px;
+  min-height:44px;
+}
+.axis-page-view button:focus-visible,
+.axis-mobile-nav button:focus-visible,
+.axis-sidebar button:focus-visible,
+.axis-topbar button:focus-visible {
+  outline:3px solid rgba(118,84,232,.55);
+  outline-offset:3px;
+}
+.axis-balance-hero::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  opacity:.22;
+  background:
+    linear-gradient(125deg,transparent 0 48%,rgba(255,255,255,.16) 48.2%,transparent 49%),
+    radial-gradient(circle at 78% 72%,rgba(255,255,255,.2),transparent 28%);
+}
+.axis-balance-hero > * { position:relative; z-index:1; }
+.axis-dashboard .axis-welcome {
+  padding:4px 4px 2px;
+}
+.axis-dashboard .axis-welcome h2 {
+  font-size:clamp(1.25rem,3vw,1.75rem);
+  line-height:1.45;
+}
+.axis-dashboard .axis-quick-tile {
+  min-height:118px;
+  transition:transform .2s ease,box-shadow .2s ease;
+}
+.axis-dashboard .axis-quick-tile:focus-visible {
+  outline:3px solid rgba(118,84,232,.55);
+  outline-offset:3px;
+}
+.axis-dashboard .axis-chart-card,
+.axis-dashboard .clay-card { border-color:rgba(139,120,207,.12); }
+.axis-mobile-nav {
+  padding-bottom:max(8px,env(safe-area-inset-bottom))!important;
+}
+.axis-mobile-nav button[aria-current="page"] {
+  background:linear-gradient(145deg,#9278f4,#6846d8)!important;
+  color:#fff!important;
+  box-shadow:0 7px 18px rgba(104,70,216,.25),inset 0 1px 0 rgba(255,255,255,.35);
+}
+.dark .axis-mobile-nav button[aria-current="page"] {
+  color:#fff!important;
+}
+@media (max-width:640px) {
+  .axis-page-view { padding-bottom:4px; }
+  .axis-page-view .clay-card { border-radius:22px; }
+  .axis-page-view > .grid { gap:12px; }
+  .axis-dashboard { gap:1rem; }
+  .axis-dashboard .axis-welcome { align-items:flex-start; }
+  .axis-dashboard .axis-live-pill { padding:7px 10px; }
+  .axis-dashboard .axis-quick-tile { min-height:108px; border-radius:19px; }
+  .axis-dashboard .axis-chart-card { min-height:300px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; transition-duration:.01ms!important; }
+}
