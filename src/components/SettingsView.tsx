@@ -69,7 +69,7 @@ export function SettingsView({
   };
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-3xl axis-page-view space-y-6">
       {/* Appearance Section */}
       <section className="clay-card p-6 space-y-4">
         <div>
