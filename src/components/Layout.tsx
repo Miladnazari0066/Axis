@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  Ellipsis,
   UserRound,
   CalendarClock,
   LayoutDashboard,
@@ -11,7 +12,7 @@ import {
   Target,
   Timer,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { NavTab, ThemeMode } from '../types/finance';
 import { formatJalaliDate, formatTimerClock, getTodayIso } from '../utils/format';
 
@@ -61,6 +62,7 @@ export function Layout({
   activeTimerSeconds,
   children,
 }: LayoutProps) {
+  const [moreOpen, setMoreOpen] = useState(false);
   const todayLabel = formatJalaliDate(getTodayIso());
 
   return (
@@ -201,7 +203,7 @@ export function Layout({
               <button
                 type="button"
                 onClick={() => onOpenQuickTransaction()}
-                className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl clay-btn-emerald text-xs sm:text-sm font-bold whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl clay-btn-violet text-xs sm:text-sm font-bold whitespace-nowrap shrink-0"
               >
                 <Plus className="w-4 h-4 shrink-0" />
                 <span>ثبت تراکنش</span>
@@ -216,40 +218,80 @@ export function Layout({
         </main>
       </div>
 
-      {/* Mobile Plush Clay Bottom Navigation */}
+      {/* Mobile floating navigation — five primary destinations + compact More menu */}
+      {moreOpen && (
+        <button
+          type="button"
+          aria-label="بستن منوی بیشتر"
+          className="fixed inset-0 z-30 bg-slate-950/10 backdrop-blur-[2px] lg:hidden"
+          onClick={() => setMoreOpen(false)}
+        />
+      )}
+      {moreOpen && (
+        <div className="fixed bottom-[82px] left-4 z-40 w-48 clay-card p-2 space-y-1 lg:hidden">
+          {NAV_ITEMS.filter((item) => item.id === 'profile' || item.id === 'settings').map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => { onSelectTab(item.id); setMoreOpen(false); }}
+                className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-slate-700 dark:text-slate-100 hover:bg-violet-500/10"
+              >
+                <Icon className="w-4 h-4 text-violet-600 dark:text-violet-300" />
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <nav
         aria-label="ناوبری موبایل"
-        className="axis-mobile-nav lg:hidden fixed bottom-2 inset-x-3 z-30 clay-card rounded-[24px] px-1.5 py-1.5"
+        className="axis-mobile-nav lg:hidden fixed bottom-2 inset-x-3 z-40 clay-card rounded-[26px] px-2 py-2"
       >
-        <div className="grid grid-cols-7 gap-0.5 max-w-lg mx-auto">
-          {NAV_ITEMS.map((item) => {
+        <div className="grid grid-cols-6 gap-1 max-w-xl mx-auto">
+          {NAV_ITEMS.filter((item) => !['profile', 'settings'].includes(item.id)).map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => onSelectTab(item.id)}
+                onClick={() => { onSelectTab(item.id); setMoreOpen(false); }}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex flex-col items-center justify-center py-1 px-1 rounded-2xl min-h-[48px] ${
+                className={`flex flex-col items-center justify-center py-1 px-1 rounded-2xl min-h-[54px] transition-all ${
                   isActive
-                    ? 'text-violet-700 dark:text-violet-300'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    ? 'text-violet-700 dark:text-violet-200'
+                    : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
-                <span
-                  className={`w-8 h-8 rounded-xl flex items-center justify-center mb-0.5 transition-all ${
-                    isActive ? 'clay-btn-violet text-white' : ''
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
+                <span className={`w-8 h-8 rounded-xl flex items-center justify-center mb-0.5 transition-all ${
+                  isActive ? 'clay-btn-violet text-white shadow-md' : ''
+                }`}>
+                  <Icon className="w-[18px] h-[18px] shrink-0" />
                 </span>
-                <span className="text-[10px] font-semibold truncate max-w-full leading-tight">
-                  {item.shortLabel}
-                </span>
+                <span className="text-[10px] font-bold truncate max-w-full leading-tight">{item.shortLabel}</span>
               </button>
             );
           })}
+          <button
+            type="button"
+            aria-expanded={moreOpen}
+            aria-label="بیشتر"
+            onClick={() => setMoreOpen((open) => !open)}
+            className={`flex flex-col items-center justify-center py-1 px-1 rounded-2xl min-h-[54px] ${
+              moreOpen || activeTab === 'profile' || activeTab === 'settings'
+                ? 'text-violet-700 dark:text-violet-200'
+                : 'text-slate-500 dark:text-slate-400'
+            }`}
+          >
+            <span className={`w-8 h-8 rounded-xl flex items-center justify-center mb-0.5 ${
+              moreOpen || activeTab === 'profile' || activeTab === 'settings' ? 'clay-btn-violet text-white' : ''
+            }`}>
+              <Ellipsis className="w-[18px] h-[18px]" />
+            </span>
+            <span className="text-[10px] font-bold leading-tight">بیشتر</span>
+          </button>
         </div>
       </nav>
     </div>
