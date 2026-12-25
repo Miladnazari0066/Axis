@@ -62,7 +62,7 @@ export function TransactionsView({
   }, [filtered]);
 
   return (
-    <div className="space-y-5">
+    <div className="axis-page-view space-y-5">
       {/* Filter Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="clay-card p-5 flex items-center justify-between gap-3">
