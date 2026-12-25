@@ -236,8 +236,8 @@ export function DashboardView({
       <section className="axis-welcome flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-1 pt-1">
         <div>
           <div className="axis-eyebrow mb-2">AXIS / YOUR FINANCIAL SPACE</div>
-          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">نمای کلی وضعیت مالی</h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">تصویر روشن‌تری از پول، برنامه‌ها و قدم بعدی‌ات داشته باش.</p>
+          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">وضعیت مالی امروزت</h2>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">موجودی، جریان پول و تعهدهای مالی‌ات را یک‌جا ببین.</p>
         </div>
         <div className="axis-live-pill"><span className="axis-live-dot" /> نمای زنده حساب‌ها</div>
       </section>
